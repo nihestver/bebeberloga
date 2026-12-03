@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Bebeberloga contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Тест-стенд за общим Caddy сервера (deploy/README.md, «Тест-сервер: первая настройка»).
+# Порты 80 и 443 на тест-сервере занимает Caddy других сервисов: он держит TLS для домена стенда
+# и проксирует запросы сюда. Caddy стенда отвечает по HTTP только на 127.0.0.1:18081.
+#
+# На сервере файл лежит рядом с docker-compose.yml под именем docker-compose.override.yml:
+# Compose подхватывает его сам, выкатка (just deploy-test) его не перезаписывает.
+#
+# Нужен Docker Compose 2.24.4+ (тег !override).
+
+services:
+  caddy:
+    environment:
+      BB_SITE_ADDRESS: ":80"
+    ports: !override
+      - "127.0.0.1:18081:80"

@@ -118,14 +118,16 @@ VSCodium берёт расширения из [Open VSX](https://open-vsx.org); 
 
 ## Тест-сервер
 
-DNS в Cloudflare: `test.bebeberloga.org` и `turn.test.bebeberloga.org` → `132.243.195.177`, режим DNS only (UDP-медиа и TLS от Caddy не проходят через прокси Cloudflare).
+DNS в Cloudflare: `test.bebeberloga.org` и `turn.test.bebeberloga.org` указывают на тест-сервер, режим DNS only (UDP-медиа и TLS от Caddy не проходят через прокси Cloudflare).
+
+Сервер общий: на нём работают и другие сервисы владельца, порты 80 и 443 держит их Caddy, а SSH слушает порт 24722. Поэтому тест-стенд стоит за этим Caddy ([`deploy/README.md`](../../deploy/README.md#тест-сервер-первая-настройка), шаг «За общим Caddy»), а порт SSH указан в алиасах и в секрете `TEST_SSH_PORT`. Чужие сервисы и их файлы на сервере не трогай.
 
 На сервере (Debian/Ubuntu, от root):
 
 ```bash
 apt update && apt install -y docker.io docker-compose-v2 ufw fail2ban
 systemctl enable --now docker
-ufw allow 22,80,443/tcp && ufw allow 7881/tcp && ufw allow 3478/udp && ufw allow 50000:60000/udp && ufw enable
+ufw limit 24722/tcp && ufw allow 80,443/tcp && ufw allow 7881/tcp && ufw allow 3478/udp && ufw allow 50000:60000/udp && ufw enable
 useradd -m -s /bin/bash deploy && usermod -aG docker deploy
 mkdir -p /home/deploy/bebeberloga && chown deploy:deploy /home/deploy/bebeberloga
 ```
@@ -137,12 +139,13 @@ mkdir -p /home/deploy/bebeberloga && chown deploy:deploy /home/deploy/bebeberlog
 ```
 Host bb-test
   HostName test.bebeberloga.org
+  Port 24722
   User deploy
   IdentityFile ~/.ssh/bebeberloga_test
   IdentitiesOnly yes
 ```
 
-Для CI — отдельный ключ: `ssh-keygen -t ed25519 -f ~/.ssh/bebeberloga_ci -C ci` → публичная часть на сервер, приватная — в GitHub Secret `TEST_SSH_KEY`, `ssh-keyscan test.bebeberloga.org` — в `TEST_KNOWN_HOSTS`, `test.bebeberloga.org` — в `TEST_SSH_HOST`; secrets кладутся в environment `test` репозитория. Адрес для smoke-тестов — переменная (не секрет) `TEST_BASE_URL` того же environment; без неё используется `https://test.bebeberloga.org`.
+Для CI — отдельный ключ: `ssh-keygen -t ed25519 -f ~/.ssh/bebeberloga_ci -C ci` → публичная часть на сервер, приватная — в GitHub Secret `TEST_SSH_KEY`, `ssh-keyscan -p 24722 test.bebeberloga.org` — в `TEST_KNOWN_HOSTS`, `test.bebeberloga.org` — в `TEST_SSH_HOST`, `24722` — в `TEST_SSH_PORT` (без него workflow идёт на порт 22); secrets кладутся в environment `test` репозитория. Адрес для smoke-тестов — переменная (не секрет) `TEST_BASE_URL` того же environment; без неё используется `https://test.bebeberloga.org`.
 
 Первая настройка самого стенда (файлы Compose, `.env`, видимость образа в GHCR) — [`deploy/README.md`](../../deploy/README.md#тест-сервер-первая-настройка).
 
@@ -183,13 +186,15 @@ ufw allow 18080/tcp && ufw allow 17881/tcp && ufw allow 13478/udp && ufw allow 4
 
 | Что | Тест-стенд `bb-test` | Стенд агента `bb-agent` |
 |---|---|---|
-| HTTP API | 80, 443/tcp (Caddy, TLS) | 18080/tcp |
+| HTTP API | 80, 443/tcp (общий Caddy сервера, TLS) → `127.0.0.1:18081` (Caddy стенда) | 18080/tcp |
 | LiveKit | 7881/tcp, 50000–60000/udp | 17881/tcp, 40000–40999/udp |
 | coturn | 3478/udp | 13478/udp |
 
 Postgres, Valkey и NATS наружу не публикуются ни в одном стенде. Секреты стенда агента — в `deploy/compose/.env` на сервере: файл создаёт `init-env.sh` при первом `just remote-up`, `rsync` его не перезаписывает и не удаляет. У контейнеров стенда агента жёсткие лимиты памяти (`compose.agent.yml`, в сумме 608 МБ), у тест-стенда — `BB_MEM_*` в его `.env` (столько же). Лимит — потолок для сервиса, а не резерв: сборка образа и `just remote compose-smoke` в него не входят, поэтому на сервере с 2 ГБ нужен swap-файл ([`deploy/README.md`](../../deploy/README.md#тест-сервер-первая-настройка)).
 
 Рецепты `just remote*` проходят без подтверждения через `Bash(just *)`; произвольный `ssh` по-прежнему спрашивает.
+
+Порт SSH на сервере закрыт правилом `ufw limit`: больше шести новых соединений за 30 секунд с одного адреса — и следующие сбрасываются. Алиас `bb-claude` держит одно соединение (`ControlMaster`), поэтому рецепты под лимит не попадают; серию отдельных `ssh` разноси по времени.
 
 ## CI/CD (GitHub Actions)
 

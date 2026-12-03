@@ -6,12 +6,13 @@
 # Создаёт отдельный ключ агента, ssh-алиас bb-claude, кладёт ключ на сервер через уже
 # работающий личный ключ, создаёт docker context и проверяет сервер. Повторный запуск безопасен.
 #
-#   tools/dev/setup-agent-access.sh [хост] [пользователь]
+#   tools/dev/setup-agent-access.sh [хост] [пользователь] [порт]
 #   BOOTSTRAP_KEY=~/.ssh/другой_ключ tools/dev/setup-agent-access.sh
 set -euo pipefail
 
 HOST="${1:-test.bebeberloga.org}"
 REMOTE_USER="${2:-claude}"
+PORT="${3:-24722}"
 ALIAS="bb-claude"
 KEY="$HOME/.ssh/bebeberloga_claude"
 BOOTSTRAP_KEY="${BOOTSTRAP_KEY:-$HOME/.ssh/id_ed25519}"
@@ -39,6 +40,7 @@ say "2/5 Алиас $ALIAS в $CONFIG"
 BLOCK="$BEGIN
 Host $ALIAS
   HostName $HOST
+  Port $PORT
   User $REMOTE_USER
   IdentityFile $KEY
   IdentitiesOnly yes
@@ -71,13 +73,13 @@ else
   fi
   PUB="$(cat "$KEY.pub")"
   ssh -i "$BOOTSTRAP_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
-      -o ControlMaster=no -o ControlPath=none "$REMOTE_USER@$HOST" \
+      -o ControlMaster=no -o ControlPath=none -p "$PORT" "$REMOTE_USER@$HOST" \
       "umask 077; mkdir -p ~/.ssh; touch ~/.ssh/authorized_keys; grep -qxF '$PUB' ~/.ssh/authorized_keys || echo '$PUB' >> ~/.ssh/authorized_keys"
   ssh -o BatchMode=yes -o ConnectTimeout=10 "$ALIAS" true
   echo "ok"
 fi
 echo "Отпечаток ключа сервера — сверь с 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub' на сервере:"
-ssh-keygen -F "$HOST" -l 2>/dev/null | grep -v '^#' || true
+ssh-keygen -F "[$HOST]:$PORT" -l 2>/dev/null | grep -v '^#' || true
 
 say "4/5 docker context $ALIAS"
 if command -v docker >/dev/null 2>&1; then
