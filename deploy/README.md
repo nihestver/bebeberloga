@@ -13,6 +13,7 @@
 | [`compose/.env.example`](compose/.env.example) | Все переменные с пояснениями |
 | [`compose/init-env.sh`](compose/init-env.sh) | Создаёт `.env` со случайными паролями; существующий не трогает |
 | [`compose/compose.dev.yml`](compose/compose.dev.yml) | Оверлей для разработки: только хранилища, порты на `127.0.0.1` |
+| [`compose/compose.behind-proxy.yml`](compose/compose.behind-proxy.yml) | Оверлей тест-стенда: Caddy стенда по HTTP на `127.0.0.1:18081`, когда 80 и 443 на сервере держит другой Caddy |
 | [`compose/compose.agent.yml`](compose/compose.agent.yml) | Оверлей стенда агента и CI: образ из рабочего дерева, HTTP на 18080, лимиты памяти |
 | [`../server/Dockerfile`](../server/Dockerfile) | Образ сервера: статический бинарник, distroless, пользователь без прав root |
 
@@ -78,13 +79,44 @@
 
    Затем в `.env` задай `BB_DOMAIN=test.bebeberloga.org`, `COMPOSE_PROJECT_NAME=bb-test` и раскомментируй лимиты `BB_MEM_*` (в сумме 608 МБ). Столько же у стенда агента — вместе 1,2 ГБ из 2 ГБ. Сборка образа и `just remote compose-smoke` (ещё до 608 МБ) под эти лимиты не попадают: их и закрывает swap.
 
-4. **GitHub.** В environment `test` репозитория — секреты `TEST_SSH_KEY`, `TEST_KNOWN_HOSTS`, `TEST_SSH_HOST` и переменная `TEST_BASE_URL` (WORKFLOW, раздел «Тест-сервер»). Пока секретов нет, `deploy-test.yml` пропускает сборку и выкатку.
+4. **За общим Caddy.** На тест-сервере порты 80 и 443 занимает Caddy других сервисов, поэтому Caddy стенда наружу не слушает. С Mac:
 
-5. **Первый образ.** После merge `deploy-test.yml` соберёт образ и выложит его в GHCR как `ghcr.io/nihestver/bebeberloga/server`. Новый пакет GHCR по умолчанию приватный, и сервер не сможет его скачать: шаг выкатки упадёт с `unauthorized` или `denied`. Открой пакет: GitHub → профиль → Packages → `bebeberloga/server` → Package settings → Change visibility → Public. Затем запусти `deploy-test` заново: Actions → deploy-test → Run workflow.
+   ```bash
+   scp deploy/compose/compose.behind-proxy.yml bb-test:bebeberloga/docker-compose.override.yml
+   ```
 
-6. **Проверка.** `just smoke-test` — smoke-тесты по `https://test.bebeberloga.org`; `just test-logs server` — журнал сервера.
+   Compose подхватывает `docker-compose.override.yml` сам, выкатка его не перезаписывает: Caddy стенда отвечает по HTTP на `127.0.0.1:18081`. В `Caddyfile` общего Caddy (от root) — сайт стенда и тот же фильтр журнала, что в [`compose/Caddyfile`](compose/Caddyfile): без него запись об ошибке несла бы адрес клиента и заголовки (ADR-0028 п. 1).
 
-Дальше стенд обновляется сам. Workflow выкатывает ровно тот коммит, который проверил `ci`: копирует на сервер `docker-compose.yml` и `Caddyfile` из этого коммита (`.env` не трогает), тянет образ, перезапускает сервисы, прогоняет smoke-тесты и сверяет версию в ответе `/api/v1/health` с собранной. Выкатывается только текущая вершина `main`: если к началу выкатки в `main` уже есть более новый коммит, прогон пропускается — стенд обновит прогон этого коммита. Вручную то же самое делает владелец командой `just deploy-test`; агент тест-стенд не выкатывает.
+   ```
+   {
+   	log {
+   		format filter {
+   			wrap json
+   			fields {
+   				request>remote_ip delete
+   				request>remote_port delete
+   				request>client_ip delete
+   				request>uri delete
+   				request>headers delete
+   			}
+   		}
+   	}
+   }
+
+   test.bebeberloga.org {
+   	reverse_proxy 127.0.0.1:18081
+   }
+   ```
+
+   Сертификат получает общий Caddy. Администратору инстанса этот шаг не нужен: на отдельном сервере Caddy из поставки сам держит 80 и 443.
+
+5. **GitHub.** В environment `test` репозитория — секреты `TEST_SSH_KEY`, `TEST_KNOWN_HOSTS`, `TEST_SSH_HOST`, `TEST_SSH_PORT` и переменная `TEST_BASE_URL` (WORKFLOW, раздел «Тест-сервер»). Пока секретов нет, `deploy-test.yml` пропускает сборку и выкатку.
+
+6. **Первый образ.** После merge `deploy-test.yml` соберёт образ и выложит его в GHCR как `ghcr.io/nihestver/bebeberloga/server`. Новый пакет GHCR по умолчанию приватный, и сервер не сможет его скачать: шаг выкатки упадёт с `unauthorized` или `denied`. Открой пакет: GitHub → профиль → Packages → `bebeberloga/server` → Package settings → Change visibility → Public. Затем запусти `deploy-test` заново: Actions → deploy-test → Run workflow.
+
+7. **Проверка.** `just smoke-test` — smoke-тесты по `https://test.bebeberloga.org`; `just test-logs server` — журнал сервера.
+
+Дальше стенд обновляется сам. Workflow выкатывает ровно тот коммит, который проверил `ci`: копирует на сервер `docker-compose.yml` и `Caddyfile` из этого коммита (`.env` и `docker-compose.override.yml` не трогает), тянет образ, перезапускает сервисы, прогоняет smoke-тесты и сверяет версию в ответе `/api/v1/health` с собранной. Выкатывается только текущая вершина `main`: если к началу выкатки в `main` уже есть более новый коммит, прогон пропускается — стенд обновит прогон этого коммита. Вручную то же самое делает владелец командой `just deploy-test`; агент тест-стенд не выкатывает.
 
 Если в `.env` на сервере закреплён `BB_SERVER_IMAGE` (откат), сверка версии будет падать, пока строку не уберут, — так откат не забывается.
 

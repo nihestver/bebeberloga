@@ -2,6 +2,19 @@
 
 Модуль: `server/Dockerfile`, `deploy/`, `.github/workflows/`. Промпт — `docs/prompts/B17-devops.md`. Ветка `feat/B17-devops-image-compose` (часть 1). Как пользоваться — [`README.md`](README.md).
 
+## Переезд тест-сервера (2026-12-04)
+
+Тест-сервер переехал на новый сервер (ветка `chore/test-server-move`). Сервер общий: порты 80 и 443 держит Caddy других сервисов, SSH — на порту 24722.
+
+- Тест-стенд `bb-test` стоит за общим Caddy: оверлей `compose/compose.behind-proxy.yml` (на сервере — `docker-compose.override.yml`), Caddy стенда слушает `127.0.0.1:18081`. В общий Caddy добавлены сайт `test.bebeberloga.org` и фильтр журнала из `compose/Caddyfile`.
+- `.env` стенда перенесён со старого сервера на новый напрямую; тома новые — в базе старого стенда таблиц не было.
+- `deploy-test.yml` берёт порт SSH из секрета `TEST_SSH_PORT` (без него — 22); `tools/dev/setup-agent-access.sh` принимает порт третьим аргументом.
+- Пользователи `deploy` и `claude` (группа `docker`, без sudo), ключи перенесены; swap 2 ГБ; правила `ufw` — по `docs/dev/WORKFLOW.md`.
+
+Проверено: `just smoke-test` по `https://test.bebeberloga.org` — успешно; стенд агента — `just remote-up`, `just smoke-test http://test.bebeberloga.org:18080`.
+
+Ограничения: стенд больше не точная копия поставки (TLS держит чужой Caddy); TURN по TLS на 443 (B07, ADR-0029) потребует развести 443 между общим Caddy и coturn — решить в B07. «Канарейка» журналов общий Caddy не проверяет: фильтр в нём выставлен вручную.
+
 ## Сделано (2026-11-06, часть 1)
 
 - **Образ сервера** — `server/Dockerfile` и `server/Dockerfile.dockerignore`. Сборка на `golang:1.27-alpine`, итог на `gcr.io/distroless/static-debian13:nonroot`: один статический бинарник (`CGO_ENABLED=0`, `-trimpath`), пользователь 65532, `ENTRYPOINT bebeberloga-server`, `CMD serve`. Версия приходит аргументом `VERSION` в `buildinfo` (в контексте нет `.git`). Кросс-компиляция под amd64 и arm64 без эмуляции. Контекст сборки — корень репозитория, в него попадает только `server/` без тестов, документации, `.env`, ключей и `tmp/`.

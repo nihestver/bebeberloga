@@ -79,6 +79,7 @@ lint-deploy:
     $base config -q
     $base -f deploy/compose/compose.dev.yml config -q
     $base -f deploy/compose/compose.agent.yml config -q
+    $base -f deploy/compose/compose.behind-proxy.yml config -q
     for var in POSTGRES_PASSWORD VALKEY_PASSWORD NATS_PASSWORD BB_DOMAIN; do
       if env -u "$var" $base config -q 2>/dev/null; then echo "compose: без $var конфигурация не должна собираться"; exit 1; fi
     done

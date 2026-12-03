@@ -118,6 +118,8 @@ jobs:
           KEY: ${{ secrets.TEST_SSH_KEY }}
           KNOWN: ${{ secrets.TEST_KNOWN_HOSTS }}
           HOST: ${{ secrets.TEST_SSH_HOST }}
+          # Порт SSH тест-сервера; без секрета — 22.
+          PORT: ${{ secrets.TEST_SSH_PORT }}
         run: |
           install -d -m 700 ~/.ssh
           install -m 600 /dev/null ~/.ssh/bb_test_key
@@ -126,6 +128,7 @@ jobs:
           cat >> ~/.ssh/config <<EOF
           Host bb-test
             HostName $HOST
+            Port ${PORT:-22}
             User deploy
             IdentityFile ~/.ssh/bb_test_key
             IdentitiesOnly yes
