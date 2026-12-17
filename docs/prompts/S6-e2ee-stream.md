@@ -7,7 +7,7 @@ Rust-разработчик медиа в проекте Bebeberloga. Дейст
 
 ## Входные файлы
 - docs/spec/ARCHITECTURE.md §6.5 целиком (пути публикации, кодирование и транспорт, бюджет задержки, эталонное железо)
-- docs/adr/0008-stream-media-engine.md
+- docs/adr/0008-stream-media-engine.md, 0033 (пп. 8, 12, 15 — что проверяет S6), 0034 (обе ветки захвата на Linux)
 - docs/protocol/CRYPTO.md §5 (ключ стрима — класс 2, смена ключа — §5.3)
 - отчёты S2, S3, S5
 

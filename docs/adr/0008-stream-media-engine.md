@@ -1,6 +1,6 @@
 # ADR-0008: Стрим — нативный Rust media-engine, Chromium-путь для AMD/Intel в 1.0
 
-- Статус: Принято; частично изменено [ADR-0034](0034-linux-reference-lts-two-sessions.md) (захват видео на Linux в сеансе X11, эталон Linux для приёмки)
+- Статус: Принято; частично изменено [ADR-0034](0034-linux-reference-lts-two-sessions.md) (захват видео на Linux в сеансе X11, эталон Linux для приёмки) и [ADR-0033](0033-spike-s5-app-audio.md) (п. 4: узлы PipeWire ищутся по двум свойствам; Linux без PipeWire — стрим без звука, PulseAudio monitor не используется)
 - Дата: 2026-11-02
 - Связано: PLAN.md раздел 6.5, таблица рисков в разделе 12; ADR-0004, ADR-0009
 

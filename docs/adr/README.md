@@ -11,8 +11,8 @@
 | [0005](0005-channel-member-limit.md) | Лимит участников канала вместо режима без E2EE | Принято |
 | [0006](0006-history-for-new-members.md) | История для новых участников выключена по умолчанию | Заменено ADR-0015 |
 | [0007](0007-desktop-shell-electron.md) | Desktop-оболочка — Electron | Принято |
-| [0008](0008-stream-media-engine.md) | Стрим: нативный Rust media-engine на LiveKit Rust SDK; Chromium-путь для AMD/Intel в 1.0 | Принято; частично изменено ADR-0034 |
-| [0009](0009-platform-minimums.md) | Минимальные версии ОС и уровни платформ | Принято |
+| [0008](0008-stream-media-engine.md) | Стрим: нативный Rust media-engine на LiveKit Rust SDK; Chromium-путь для AMD/Intel в 1.0 | Принято; частично изменено ADR-0033, ADR-0034 |
+| [0009](0009-platform-minimums.md) | Минимальные версии ОС и уровни платформ | Принято; частично изменено ADR-0033 |
 | [0010](0010-mobile-after-1-0.md) | Мобильные клиенты — нативные, после 1.0 | Принято |
 | [0011](0011-project-name.md) | Название Bebeberloga | Принято |
 | [0012](0012-ai-dev-tooling.md) | Инструмент ИИ-разработки — Claude Code | Принято |
