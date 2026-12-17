@@ -2,6 +2,7 @@
 # PostToolUse: форматирует файл, который только что записал Claude Code.
 set -euo pipefail
 FILE=$(jq -r '.tool_input.file_path // empty')
+FILE="${FILE%$'\r'}"   # jq на Windows заканчивает строки CRLF
 [[ -f "$FILE" ]] || exit 0
 has() { command -v "$1" >/dev/null 2>&1; }
 case "$FILE" in
