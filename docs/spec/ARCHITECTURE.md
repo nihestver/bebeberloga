@@ -232,9 +232,15 @@ Tauri легче и ближе к FOSS-духу, но на Linux использ�
 
 | ОС | Метод | Минимум |
 | --- | --- | --- |
-| Windows | WASAPI process loopback с `PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE` по PID окна ([Microsoft](https://learn.microsoft.com/windows/win32/api/audioclientactivationparams/ne-audioclientactivationparams-audioclient_activation_type)); в UI — опция «добавить процесс», если звук идёт из соседнего процесса (лаунчеры) | Обновлённая Windows 10 21H2+; при ошибке API — звук системы без нашего процесса |
-| macOS | ScreenCaptureKit `capturesAudio`, звук всего приложения ([WWDC22](https://developer.apple.com/videos/play/wwdc2022/10155)); `excludesCurrentProcessAudio = true`, чтобы голоса собеседников не попадали в стрим | macOS 13+ |
-| Linux | PipeWire-клиент захвата, к которому линкуются аудиоузлы выбранного приложения и его дочерних процессов по `application.process.id` (схема [OBS PipeWire Audio Capture](https://github.com/dimtpap/obs-pipewire-audio-capture)); узлы, появившиеся во время стрима, подключаются автоматически; собственный процесс исключается | PipeWire 0.3.62+ с WirePlumber; без PipeWire — звук всей системы через PulseAudio monitor с предупреждением |
+| Windows | WASAPI process loopback с `PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE` по PID окна ([Microsoft](https://learn.microsoft.com/windows/win32/api/audioclientactivationparams/ne-audioclientactivationparams-audioclient_activation_type)); в UI — опция «добавить процесс», если звук идёт из соседнего процесса (лаунчеры) | Обновлённая Windows 10 21H2+; при ошибке API — звук системы без процессов клиента (тот же API); если недоступен и он — стрим без звука. Loopback устройства вывода не используется: процессы клиента он не исключает (ADR-0033 п. 11) |
+| macOS | ScreenCaptureKit `capturesAudio`, звук всего приложения ([WWDC22](https://developer.apple.com/videos/play/wwdc2022/10155)); `excludesCurrentProcessAudio = true`, чтобы голоса собеседников не попадали в стрим; процесс, который приложение запустило после начала захвата, работающий поток не слышит — клиент запускает второй поток и склеивает их по меткам времени (ADR-0033 п. 2) | macOS 13+ |
+| Linux | PipeWire-клиент захвата, к которому линкуются аудиоузлы выбранного приложения и его дочерних процессов по `application.process.id` узла, а если его нет — по `pipewire.sec.pid` клиента узла (ADR-0033 п. 4; схема [OBS PipeWire Audio Capture](https://github.com/dimtpap/obs-pipewire-audio-capture)); узлы, появившиеся во время стрима, подключаются автоматически; процессы клиента исключаются | PipeWire 0.3.62+ с WirePlumber; без PipeWire в сеансе X11 — стрим без звука (в сеансе Wayland без PipeWire нет и видео: вопрос №79): PulseAudio monitor не используется, процессы клиента он не исключает (ADR-0033) |
+
+Правила захвата, одинаковые на всех ОС (ADR-0033):
+
+- Звук самого клиента (голоса звонка, звуки интерфейса) в стрим не попадает никогда. Исключаются все процессы клиента, а не только процесс media-engine: звонок воспроизводит другой процесс (проверяет B12). При показе всего экрана берётся звук всей системы без процессов клиента. Способ, который не умеет их исключить, не включается: стрим идёт без звука, стример видит пометку.
+- Новый процесс приложения со звуком попадает в стрим без действий стримера. На macOS для этого нужна склейка двух потоков; если она не удалась, допустим провал около 0,13 с.
+- Пока идёт стрим, клиент не даёт экрану гаснуть. Если кадров всё же нет — экран выключился или окно-источник свёрнуто, — зрители видят заглушку «Стрим приостановлен», звук продолжается (`FLOWS/08` «Пока идёт стрим»).
 
 **Кодирование и транспорт**
 

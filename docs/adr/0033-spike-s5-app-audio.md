@@ -2,6 +2,7 @@
 
 - Статус: Принято 2026-11-26 (владелец)
 - Дата: 2026-11-25
+- Частично изменяет: [ADR-0008](0008-stream-media-engine.md) — п. 4 (поиск узлов PipeWire по двум свойствам; Linux без PipeWire); [ADR-0009](0009-platform-minimums.md) — запасные пути звука на Windows и Linux
 - Связано: [ADR-0008](0008-stream-media-engine.md), [ADR-0009](0009-platform-minimums.md); `docs/spec/ARCHITECTURE.md` §6.5; `docs/spec/FLOWS/08-stream.md`; `docs/spec/SCREENS/05-voice-and-stream.md` §4; отчёт [`spikes/05-app-audio/REPORT.md`](../../spikes/05-app-audio/REPORT.md); вопросы №70–72, №76 и №77 в `docs/spec/OPEN-QUESTIONS.md`; промпты S6, B12, B13
 
 ## Контекст
