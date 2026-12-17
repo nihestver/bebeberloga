@@ -29,9 +29,10 @@ lint: cleanroom openapi lint-sh lint-go lint-rust lint-web lint-proto lint-deplo
 [group('проверки')]
 test: test-go test-rust test-web test-deploy
 
-# clean-room фильтр (запретный список), лицензионные заголовки REUSE и реестр ассетов по всему репозиторию
+# clean-room фильтр (запретный список) и его тесты, лицензионные заголовки REUSE и реестр ассетов по всему репозиторию
 [group('проверки')]
 cleanroom: attribution
+    .claude/hooks/cleanroom-guard.test.sh
     .claude/hooks/cleanroom-guard.sh --all
     @if command -v reuse >/dev/null; then reuse lint -q && echo "reuse: ok"; else echo "skip: reuse не установлен (brew install reuse); в CI проверяется"; fi
 

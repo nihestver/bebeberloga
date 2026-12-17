@@ -50,7 +50,7 @@ Docker на Mac — любой из двух вариантов:
 
 На Windows собирают и проверяют клиент; серверная часть проверяется на macOS, тест-сервере и в CI. Docker на Windows-машине для этого не нужен.
 
-Инструменты (winget, источник `winget`): `Git.Git`, `Casey.Just`, `jdx.mise`, `evilmartians.lefthook`, для Rust — Visual Studio Build Tools с нагрузкой C++; затем `mise install` в корне репозитория. В PATH должен быть `C:\Program Files\Git\bin`: рецепты выполняет `bash` из Git for Windows. На машине с установленным WSL рецепты не проверялись: там `bash` из PATH может оказаться запуском WSL (`C:\Windows\System32\bash.exe`), и тогда каталог Git нужно поставить в PATH раньше `System32`.
+Инструменты (winget, источник `winget`): `Git.Git`, `Casey.Just`, `jdx.mise`, `evilmartians.lefthook`, `jqlang.jq`, для Rust — Visual Studio Build Tools с нагрузкой C++; затем `mise install` в корне репозитория. `jq` нужен хукам Claude Code: без него `cleanroom-guard.sh` блокирует запись файлов. В PATH пользователя добавь `%LOCALAPPDATA%\mise\shims`, иначе рецепты не найдут Go, Node и остальное из `mise.toml`. В PATH должен быть и `C:\Program Files\Git\bin`: рецепты выполняет `bash` из Git for Windows. На машине с установленным WSL рецепты не проверялись: там `bash` из PATH может оказаться запуском WSL (`C:\Windows\System32\bash.exe`), и тогда каталог Git нужно поставить в PATH раньше `System32`.
 
 Что учтено в `justfile`:
 
