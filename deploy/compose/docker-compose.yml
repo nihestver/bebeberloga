@@ -83,7 +83,7 @@ services:
 
   valkey:
     <<: *defaults
-    image: valkey/valkey:8.1.12-alpine
+    image: valkey/valkey:8.1.13-alpine
     command:
       - valkey-server
       - --requirepass
