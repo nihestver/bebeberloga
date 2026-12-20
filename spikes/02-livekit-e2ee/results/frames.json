@@ -1,0 +1,163 @@
+{
+  "scenario": "frames",
+  "hours": 12,
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "hour": 0,
+      "epochs": 0,
+      "frames": 0,
+      "cpuUsPerFrame": 0,
+      "heapMb": 8.37,
+      "buffersMb": 0.1,
+      "rssMb": 90,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 1,
+      "epochs": 59,
+      "frames": 576000,
+      "cpuUsPerFrame": 16,
+      "heapMb": 9.98,
+      "buffersMb": 0.11,
+      "rssMb": 134,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 2,
+      "epochs": 119,
+      "frames": 1152000,
+      "cpuUsPerFrame": 15.6,
+      "heapMb": 10,
+      "buffersMb": 0.11,
+      "rssMb": 135,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 3,
+      "epochs": 179,
+      "frames": 1728000,
+      "cpuUsPerFrame": 15.8,
+      "heapMb": 10.09,
+      "buffersMb": 0.11,
+      "rssMb": 135,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 4,
+      "epochs": 239,
+      "frames": 2304000,
+      "cpuUsPerFrame": 15.9,
+      "heapMb": 10.12,
+      "buffersMb": 0.11,
+      "rssMb": 129,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 5,
+      "epochs": 299,
+      "frames": 2880000,
+      "cpuUsPerFrame": 16,
+      "heapMb": 5.88,
+      "buffersMb": 0.11,
+      "rssMb": 126,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 6,
+      "epochs": 359,
+      "frames": 3456000,
+      "cpuUsPerFrame": 15.9,
+      "heapMb": 5.88,
+      "buffersMb": 0.11,
+      "rssMb": 128,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 7,
+      "epochs": 419,
+      "frames": 4032000,
+      "cpuUsPerFrame": 15.9,
+      "heapMb": 5.9,
+      "buffersMb": 0.11,
+      "rssMb": 128,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 8,
+      "epochs": 479,
+      "frames": 4608000,
+      "cpuUsPerFrame": 15.7,
+      "heapMb": 5.94,
+      "buffersMb": 0.11,
+      "rssMb": 128,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 9,
+      "epochs": 539,
+      "frames": 5184000,
+      "cpuUsPerFrame": 15.5,
+      "heapMb": 5.98,
+      "buffersMb": 0.11,
+      "rssMb": 128,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 10,
+      "epochs": 599,
+      "frames": 5760000,
+      "cpuUsPerFrame": 15.6,
+      "heapMb": 5.96,
+      "buffersMb": 0.11,
+      "rssMb": 128,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 11,
+      "epochs": 659,
+      "frames": 6336000,
+      "cpuUsPerFrame": 15.7,
+      "heapMb": 6.01,
+      "buffersMb": 0.11,
+      "rssMb": 128,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    },
+    {
+      "hour": 12,
+      "epochs": 719,
+      "frames": 6912000,
+      "cpuUsPerFrame": 15.8,
+      "heapMb": 5.99,
+      "buffersMb": 0.11,
+      "rssMb": 128,
+      "ringSlots": 1,
+      "overruns": 0,
+      "dropped": 0
+    }
+  ]
+}

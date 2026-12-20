@@ -41,13 +41,16 @@ async function start(): Promise<Instance> {
   const onmessage = g.onmessage as (e: { data: ToWorker }) => void;
   // postMessage — глобальная, поэтому ответы разных копий разделяются по времени: тесты их ждут
   const mine = got;
+  const ready = got.find((m) => m.op === "ready");
+  const own = ready?.op === "ready" ? ready.encryptor : "";
   const post = (m: unknown): void => {
     g.postMessage = (x: FromWorker) => void mine.push(x);
-    onmessage({ data: m as ToWorker });
+    const e = m as { op: string; encryptor?: string };
+    // ключ отправки выводится для своего encryptor_id, если тест не сказал иначе
+    onmessage({ data: (e.op === "epoch" ? { encryptor: own, ...e } : e) as ToWorker });
   };
   let n = 0;
   let coder = 0;
-  const ready = got.find((m) => m.op === "ready");
   post({ op: "init", timing: {}, keySize: 128, tap: 0 });
   return {
     encryptor: ready?.op === "ready" ? ready.encryptor : "",
@@ -203,6 +206,48 @@ test("исходные байты ключей стираются, прежни�
   assert.ok(m.send.every((b) => b === 0));
   assert.ok(m.recv[0]?.key.every((b) => b === 0));
   w.post(epoch(1, 2, "p", true));
+  assert.equal((await w.stats()).slots, 2);
+  await new Promise((r) => setTimeout(r, 620));
+  assert.equal((await w.stats()).slots, 1);
+});
+
+test("ключ отправки для чужого encryptor_id не принимается, отправка стоит", async () => {
+  const w = await start();
+  const a = w.track("send", "me");
+  w.post({ ...(epoch(0, 1, "p") as object), encryptor: "00".repeat(8) });
+  await w.stats();
+  a.push(frame("1"));
+  await settle();
+  assert.equal(a.out.length, 0);
+  assert.match(w.errors[0] ?? "", /encryptor_id/);
+});
+
+test("пауза снимается только с ключом новой эпохи; конец звонка стирает ключи", async () => {
+  const w = await start();
+  w.post(epoch(0, 1, "p"));
+  const a = w.track("send", "me");
+  w.post({ op: "pause", on: true });
+  w.post({ op: "pause", on: false, epoch: 1 });
+  await w.stats();
+  a.push(frame("1"));
+  await settle();
+  assert.equal(a.out.length, 0);
+  w.post(epoch(1, 2, "p", true));
+  await w.stats();
+  a.push(frame("2"));
+  await settle();
+  assert.equal(a.out.length, 1);
+  w.post({ op: "end" });
+  assert.equal((await w.stats()).slots, 0);
+  a.push(frame("3"));
+  await settle();
+  assert.equal(a.out.length, 1);
+});
+
+test("сбой вывода ключа: прежние ключи приёма всё равно уходят по сроку", async () => {
+  const w = await start();
+  w.post(epoch(0, 1, "p"));
+  w.post({ op: "epoch", epoch: 1, removal: true, send: new Uint8Array(5), recv: [] });
   assert.equal((await w.stats()).slots, 2);
   await new Promise((r) => setTimeout(r, 620));
   assert.equal((await w.stats()).slots, 1);

@@ -1,0 +1,144 @@
+{
+  "scenario": "steady",
+  "started": "2026-12-20T20:34:46.690Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "mode": "own",
+      "peer": "p1",
+      "minutes": 20,
+      "samples": 120,
+      "memoryMb": {
+        "first": 219,
+        "last": 184,
+        "perHour": -153.5,
+        "per12h": -1842.5
+      },
+      "cpuPercent": {
+        "first": 11.74,
+        "last": 17.85,
+        "perHour": 11.1,
+        "per12h": 132.8
+      },
+      "memoryByMinuteMb": [
+        219, 219, 219, 219, 219, 219.8, 219.3, 220, 220, 220.2, 196.8, 191.5, 191.8, 189, 184, 184,
+        183.3, 183.8, 184.7, 184.2
+      ],
+      "cpuByMinute": [
+        14.5, 13.4, 17, 10.4, 8.5, 18.1, 18.9, 19.8, 19.7, 19.8, 19.8, 19.6, 18.2, 18.4, 17.9, 15,
+        16.4, 19.9, 16.2, 15.6
+      ]
+    },
+    {
+      "mode": "own",
+      "peer": "p2",
+      "minutes": 20,
+      "samples": 120,
+      "memoryMb": {
+        "first": 218,
+        "last": 183,
+        "perHour": -151.1,
+        "per12h": -1813.2
+      },
+      "cpuPercent": {
+        "first": 12.12,
+        "last": 18.47,
+        "perHour": 11.6,
+        "per12h": 139.6
+      },
+      "memoryByMinuteMb": [
+        218, 217.7, 218, 217.8, 216.8, 217.7, 218, 218.5, 219, 219, 199.8, 190.5, 191, 188, 183,
+        183.3, 183.2, 183.5, 183.3, 183
+      ],
+      "cpuByMinute": [
+        14.7, 13.7, 17.7, 10.4, 8.4, 19, 19.8, 20.7, 20.6, 20.7, 20.7, 20.5, 18.8, 19.3, 18.7, 15.4,
+        16.7, 20.6, 16.5, 16
+      ]
+    },
+    {
+      "mode": "own",
+      "workerTracks": [4, 4],
+      "ringSlots": [1, 1],
+      "concealments": 0,
+      "concealedMaxMs": 0,
+      "keyFrameRequests": 0,
+      "gaps": 0,
+      "gapMaxMs": 0,
+      "stalls": 0,
+      "stallMaxMs": 0,
+      "held": 0,
+      "heldMaxMs": 0,
+      "replayLateMax": 3,
+      "dropped": 0
+    },
+    {
+      "mode": "off",
+      "peer": "p1",
+      "minutes": 20,
+      "samples": 120,
+      "memoryMb": {
+        "first": 183,
+        "last": 153,
+        "perHour": -110.9,
+        "per12h": -1331
+      },
+      "cpuPercent": {
+        "first": 17.94,
+        "last": 18.54,
+        "perHour": 1.9,
+        "per12h": 22.7
+      },
+      "memoryByMinuteMb": [
+        187, 187.3, 184.5, 183, 183, 152.7, 150.8, 151, 151.2, 151, 151, 151.3, 151.2, 151, 152.5,
+        152.7, 151.3, 152.2, 152.8, 153
+      ],
+      "cpuByMinute": [
+        18.3, 18.2, 18.2, 18.3, 16.3, 18.9, 18.2, 18.5, 19.3, 19.1, 19.2, 18.7, 18.8, 19, 18.3,
+        18.4, 18.4, 18.3, 18.2, 19.1
+      ]
+    },
+    {
+      "mode": "off",
+      "peer": "p2",
+      "minutes": 20,
+      "samples": 120,
+      "memoryMb": {
+        "first": 182,
+        "last": 152,
+        "perHour": -105.6,
+        "per12h": -1267.2
+      },
+      "cpuPercent": {
+        "first": 17.62,
+        "last": 18.2,
+        "perHour": 1.8,
+        "per12h": 21.9
+      },
+      "memoryByMinuteMb": [
+        185.3, 186, 183.2, 181.8, 181.8, 148.8, 150.8, 151, 151.3, 151.3, 151, 151.2, 151.7, 151.3,
+        152.7, 152.7, 151.8, 152, 152.2, 152
+      ],
+      "cpuByMinute": [
+        18, 17.8, 17.9, 18.1, 16, 18.5, 17.8, 18.1, 18.9, 18.7, 18.9, 18.4, 18.6, 18.6, 17.9, 18.2,
+        18, 18, 17.9, 18.7
+      ]
+    },
+    {
+      "mode": "off",
+      "workerTracks": [0, 0],
+      "ringSlots": [0, 0],
+      "concealments": 0,
+      "concealedMaxMs": 0,
+      "keyFrameRequests": 0,
+      "gaps": 0,
+      "gapMaxMs": 0,
+      "stalls": 0,
+      "stallMaxMs": 0,
+      "held": 0,
+      "heldMaxMs": 0,
+      "replayLateMax": 0,
+      "dropped": 0
+    }
+  ]
+}

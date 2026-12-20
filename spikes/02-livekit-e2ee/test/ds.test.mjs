@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { CallAgent } from "../dist/node/agent.js";
 import { DeliveryService } from "../dist/node/ds.js";
+import { mls } from "../dist/node/mls.js";
 
 const PORT = 18991;
 const ds = new DeliveryService({
@@ -133,9 +134,79 @@ test("пауза медиа держится, пока не применены �
   await new Promise((r) => setTimeout(r, 60));
   assert.deepEqual(pauses, [true]);
   members = ["solo", "y"];
-  a.entered(6, true, false);
+  a.entered(6, ["x"], false);
   assert.deepEqual(pauses, [true]);
   members = ["solo"];
-  a.entered(7, true, false);
+  a.entered(7, ["y"], false);
   assert.deepEqual(pauses, [true, false]);
+});
+
+test("удаление и повторный вход того же устройства в одном commit-е: удаление, отсчёт снят", async () => {
+  const a = new CallAgent("solo");
+  const got = [];
+  a.on("key", (e) => got.push(e));
+  a.o.removePauseMs = 20;
+  a.inGroup = true;
+  a.own = enc(1);
+  a.device = { epoch: () => 5, members: () => ["solo", "x"], mediaKey: () => Buffer.alloc(32) };
+  a.handle({ t: "proposal", id: 1, epoch: 99, kind: "remove", device: "x", msg: "" });
+  a.entered(6, ["x"], false);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(got.find((e) => e.t === "epoch").removal, true);
+  assert.equal(
+    got.some((e) => e.t === "pause"),
+    false,
+  );
+});
+
+test("MLS сообщает удалённых по Remove в commit-е, даже если устройство тут же вошло снова", () => {
+  const group = Buffer.from("rejoin");
+  const ds = new mls.DeliverySigner("ds");
+  const [a, b, x1, x2] = ["a", "b", "x", "x"].map((n) => new mls.CallDevice(n));
+  a.createGroup(group, ds.publicInfo());
+  const commit = (proposals, joining) => {
+    for (const p of proposals)
+      for (const m of [a, b].slice(0, a.members(group).includes("b") ? 2 : 1)) m.receive(p);
+    const c = a.commitPending(group);
+    a.mergePending(group);
+    if (a.members(group).length > 2) b.receive(c.commit);
+    if (joining && c.welcome) joining.join(c.welcome);
+    return c;
+  };
+  commit([ds.proposeAdd(group, a.epoch(group), b.keyPackage())], b);
+  commit([ds.proposeAdd(group, a.epoch(group), x1.keyPackage())], x1);
+  assert.deepEqual(a.lastRemoved(), []);
+  const e = a.epoch(group);
+  commit(
+    [ds.proposeRemove(group, e, a.leafIndex(group, "x")), ds.proposeAdd(group, e, x2.keyPackage())],
+    x2,
+  );
+  assert.ok(a.members(group).includes("x"));
+  assert.deepEqual(a.lastRemoved(), ["x"]);
+  assert.deepEqual(b.lastRemoved(), ["x"]);
+});
+
+test("сбой на сообщении DS останавливает отправку, очередь не рвётся, следующая эпоха снимает паузу", () => {
+  const a = new CallAgent("solo");
+  const got = [];
+  a.on("key", (e) => got.push(e));
+  a.inGroup = true;
+  a.own = enc(1);
+  let epoch = 5;
+  a.device = {
+    epoch: () => epoch,
+    members: () => ["solo"],
+    mediaKey: () => Buffer.alloc(32),
+    receive: () => {
+      throw new Error("негодный commit");
+    },
+  };
+  a.process({ t: "commit", epoch: 6, msg: "" });
+  assert.deepEqual(got, [{ t: "pause", on: true }]);
+  assert.equal(a.failures.length, 1);
+  a.device.receive = () => ++epoch;
+  a.device.lastRemoved = () => [];
+  a.process({ t: "commit", epoch: 6, msg: "" });
+  assert.equal(got.at(-2).t, "epoch");
+  assert.deepEqual(got.at(-1), { t: "pause", on: false, epoch: 6 });
 });

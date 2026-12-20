@@ -100,6 +100,12 @@ impl CallDevice {
         }
     }
 
+    /// Устройства, удалённые последним применённым commit-ом (по его Remove-предложениям).
+    #[napi]
+    pub fn last_removed(&self) -> Vec<String> {
+        self.inner.last_removed().to_vec()
+    }
+
     #[napi]
     pub fn epoch(&self, group_id: Buffer) -> Result<i64> {
         self.inner.epoch(&group_id).map(|e| e as i64).map_err(err)

@@ -30,3 +30,4 @@
 - uniffi — через proc-macro, без `core.udl`; сгенерированные привязки (`uniffi-ffi/generated/`) в git не хранятся.
 - `SECURITY-CHANGELOG.md` для спайка не ведётся — прототип; находки security-ревью в `REPORT.md`.
 - Спайк не входит в корневые `just lint`/`just test` и CI (отдельный workspace); проверки — `just` в каталоге спайка.
+- `Device::last_removed()` (2026-12-21, для спайка S2): кого удалил последний применённый commit, по его Remove-предложениям — удаление и повторный вход того же устройства в одном commit-е состав не меняют.

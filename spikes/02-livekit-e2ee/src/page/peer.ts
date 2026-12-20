@@ -110,6 +110,12 @@ async function prepare(c: PeerConfig): Promise<void> {
     const own = new OwnE2ee(self, c);
     encryptor = await own.encryptor;
     cover = (t) => own.cover(t);
+    own.onFatal = (reason) => {
+      note(`e2ee: ${reason}`);
+      mark("fatal");
+      for (const pc of connections) pc.close();
+      void room?.disconnect();
+    };
     e2ee = own;
   } else if (c.mode === "lk") e2ee = new LkE2ee(self, c);
   room = new Room({
@@ -254,6 +260,7 @@ async function join(): Promise<void> {
 async function leave(): Promise<void> {
   toHost({ t: "leave" });
   await room?.disconnect(true);
+  e2ee?.dispose();
 }
 
 type Stat = Record<string, unknown>;
@@ -417,6 +424,8 @@ ws.onmessage = (e: MessageEvent<string>): void => {
       if (m.e.t === "epoch") mark("firstKey");
       if (m.e.t === "pause") note(`pause ${m.e.on}`);
       e2ee?.onKeys(m.e);
+      // удалён из группы: ключей больше нет, соединение с SFU не нужно
+      if (m.e.t === "end") void room?.disconnect();
     }
     return;
   }

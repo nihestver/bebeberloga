@@ -1,6 +1,6 @@
 {
   "scenario": "backup",
-  "started": "2026-12-20T14:22:45.483Z",
+  "started": "2026-12-20T21:29:22.747Z",
   "os": "darwin 25.4.0",
   "cpu": "Apple M4 Pro",
   "rows": [
@@ -9,12 +9,18 @@
       "legacyFlag": false,
       "backupCodec": true,
       "videoPacketsSent": {
-        "video/VP8": 41,
-        "video/H265": 16
+        "video/H265": 110,
+        "video/VP8": 31
       },
-      "framesFromSfu": 34,
+      "framesFromSfu": 28,
       "decrypted": 0,
-      "rejected": 29,
+      "rejected": {
+        "format": 4,
+        "auth": 9,
+        "timeout": 3,
+        "behind": 2,
+        "replay": 0
+      },
       "events": []
     },
     {
@@ -22,12 +28,17 @@
       "legacyFlag": true,
       "backupCodec": true,
       "videoPacketsSent": {
-        "video/H265": 518,
-        "video/VP8": 3
+        "video/H265": 20
       },
       "framesFromSfu": 0,
       "decrypted": 0,
-      "rejected": 0,
+      "rejected": {
+        "format": 0,
+        "auth": 0,
+        "timeout": 0,
+        "behind": 0,
+        "replay": 0
+      },
       "events": []
     },
     {
@@ -35,12 +46,18 @@
       "legacyFlag": false,
       "backupCodec": true,
       "videoPacketsSent": {
-        "video/VP8": 58,
-        "video/H265": 4
+        "video/H265": 7,
+        "video/VP8": 83
       },
       "framesFromSfu": 30,
       "decrypted": 30,
-      "rejected": 1,
+      "rejected": {
+        "format": 0,
+        "auth": 0,
+        "timeout": 0,
+        "behind": 1,
+        "replay": 0
+      },
       "events": []
     },
     {
@@ -48,11 +65,17 @@
       "legacyFlag": false,
       "backupCodec": false,
       "videoPacketsSent": {
-        "video/H265": 4
+        "video/H265": 6
       },
       "framesFromSfu": 0,
       "decrypted": 0,
-      "rejected": 0,
+      "rejected": {
+        "format": 0,
+        "auth": 0,
+        "timeout": 0,
+        "behind": 0,
+        "replay": 0
+      },
       "events": []
     }
   ]

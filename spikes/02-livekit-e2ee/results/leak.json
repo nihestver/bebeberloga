@@ -1,6 +1,6 @@
 {
   "scenario": "leak",
-  "started": "2026-12-20T14:23:55.684Z",
+  "started": "2026-12-20T21:27:41.763Z",
   "os": "darwin 25.4.0",
   "cpu": "Apple M4 Pro",
   "rows": [
@@ -12,6 +12,12 @@
       "loudnessSeenBySfu": 0.25,
       "byteIdentical": 297,
       "withPlaintext": 0,
+      "sfuFramesOpened": {
+        "decrypted": 300,
+        "auth": 0,
+        "format": 0,
+        "otherEpoch": 0
+      },
       "clearBytes": {
         "audio": [0],
         "video": [3, 10]
@@ -24,8 +30,14 @@
       "stripAudioLevel": true,
       "sfuFrames": 300,
       "loudnessSeenBySfu": 0,
-      "byteIdentical": 298,
+      "byteIdentical": 297,
       "withPlaintext": 0,
+      "sfuFramesOpened": {
+        "decrypted": 300,
+        "auth": 0,
+        "format": 0,
+        "otherEpoch": 0
+      },
       "clearBytes": {
         "audio": [0],
         "video": [3, 10]
@@ -38,8 +50,14 @@
       "stripAudioLevel": false,
       "sfuFrames": 300,
       "loudnessSeenBySfu": 0.25,
-      "byteIdentical": 205,
+      "byteIdentical": 207,
       "withPlaintext": 0,
+      "sfuFramesOpened": {
+        "decrypted": 300,
+        "auth": 0,
+        "format": 0,
+        "otherEpoch": 0
+      },
       "clearBytes": {
         "audio": [0],
         "video": [0]
@@ -54,6 +72,12 @@
       "loudnessSeenBySfu": 0.25,
       "byteIdentical": 285,
       "withPlaintext": 0,
+      "sfuFramesOpened": {
+        "decrypted": 300,
+        "auth": 0,
+        "format": 0,
+        "otherEpoch": 0
+      },
       "clearBytes": {
         "audio": [0],
         "video": [7, 37]
@@ -66,8 +90,14 @@
       "stripAudioLevel": false,
       "sfuFrames": 300,
       "loudnessSeenBySfu": 0.25,
-      "byteIdentical": 297,
+      "byteIdentical": 298,
       "withPlaintext": 0,
+      "sfuFramesOpened": {
+        "decrypted": 300,
+        "auth": 0,
+        "format": 0,
+        "otherEpoch": 0
+      },
       "clearBytes": {
         "audio": [0],
         "video": [8, 100]
@@ -104,7 +134,7 @@
       "stripAudioLevel": false,
       "sfuFrames": 300,
       "loudnessSeenBySfu": 0.25,
-      "decryptedByLkFormat": 299
+      "decryptedByLkFormat": 300
     },
     {
       "mode": "lk",
@@ -112,7 +142,7 @@
       "stripAudioLevel": false,
       "sfuFrames": 300,
       "loudnessSeenBySfu": 0.25,
-      "decryptedByLkFormat": 300
+      "decryptedByLkFormat": 299
     },
     {
       "mode": "off",
