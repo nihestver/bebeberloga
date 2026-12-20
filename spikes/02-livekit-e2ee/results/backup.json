@@ -1,0 +1,59 @@
+{
+  "scenario": "backup",
+  "started": "2026-12-20T14:22:45.483Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "guard": false,
+      "legacyFlag": false,
+      "backupCodec": true,
+      "videoPacketsSent": {
+        "video/VP8": 41,
+        "video/H265": 16
+      },
+      "framesFromSfu": 34,
+      "decrypted": 0,
+      "rejected": 29,
+      "events": []
+    },
+    {
+      "guard": false,
+      "legacyFlag": true,
+      "backupCodec": true,
+      "videoPacketsSent": {
+        "video/H265": 518,
+        "video/VP8": 3
+      },
+      "framesFromSfu": 0,
+      "decrypted": 0,
+      "rejected": 0,
+      "events": []
+    },
+    {
+      "guard": true,
+      "legacyFlag": false,
+      "backupCodec": true,
+      "videoPacketsSent": {
+        "video/VP8": 58,
+        "video/H265": 4
+      },
+      "framesFromSfu": 30,
+      "decrypted": 30,
+      "rejected": 1,
+      "events": []
+    },
+    {
+      "guard": true,
+      "legacyFlag": false,
+      "backupCodec": false,
+      "videoPacketsSent": {
+        "video/H265": 4
+      },
+      "framesFromSfu": 0,
+      "decrypted": 0,
+      "rejected": 0,
+      "events": []
+    }
+  ]
+}

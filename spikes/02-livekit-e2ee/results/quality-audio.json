@@ -1,0 +1,116 @@
+{
+  "scenario": "quality",
+  "started": "2026-12-20T12:48:46.847Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "mode": "own",
+      "audio": {
+        "dtx": true,
+        "red": true,
+        "undeclared": false
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 31,
+      "heard": true
+    },
+    {
+      "mode": "own",
+      "audio": {
+        "dtx": true,
+        "red": true,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 57,
+      "heard": true
+    },
+    {
+      "mode": "own",
+      "audio": {
+        "dtx": true,
+        "red": false,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 30,
+      "heard": true
+    },
+    {
+      "mode": "own",
+      "audio": {
+        "dtx": false,
+        "red": false,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;useinbandfec=1"],
+      "packetsPerSecond": 50,
+      "kbps": 34,
+      "heard": true
+    },
+    {
+      "mode": "lk",
+      "audio": {
+        "dtx": true,
+        "red": true,
+        "undeclared": false
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 33,
+      "heard": true
+    },
+    {
+      "mode": "off",
+      "audio": {
+        "dtx": true,
+        "red": true,
+        "undeclared": false
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 54,
+      "heard": true
+    },
+    {
+      "mode": "off",
+      "audio": {
+        "dtx": true,
+        "red": true,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 53,
+      "heard": true
+    },
+    {
+      "mode": "off",
+      "audio": {
+        "dtx": true,
+        "red": false,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 26,
+      "heard": true
+    },
+    {
+      "mode": "off",
+      "audio": {
+        "dtx": false,
+        "red": false,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;useinbandfec=1"],
+      "packetsPerSecond": 50,
+      "kbps": 27,
+      "heard": true
+    }
+  ]
+}

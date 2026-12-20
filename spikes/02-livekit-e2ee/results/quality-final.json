@@ -1,0 +1,158 @@
+{
+  "scenario": "quality",
+  "started": "2026-12-20T14:41:32.125Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "mode": "own",
+      "codec": "vp8",
+      "layers": "simulcast",
+      "layersByRequest": {
+        "high": "1280x720@29",
+        "low": "320x180@20",
+        "medium": "640x360@19",
+        "highAgain": "1280x720@29"
+      },
+      "encoder": [
+        "320: SimulcastEncoderAdapter (libvpx, libvpx, libvpx)",
+        "1280: SimulcastEncoderAdapter (libvpx, libvpx, libvpx)",
+        "640: SimulcastEncoderAdapter (libvpx, libvpx, libvpx)"
+      ],
+      "audioCodec": ["audio/opus minptime=10;useinbandfec=1"],
+      "dynacastStoppedAfterMs": 6290,
+      "adaptive": {
+        "small": "320x180@20",
+        "big": "640x360@20"
+      }
+    },
+    {
+      "mode": "own",
+      "codec": "h264",
+      "layers": "simulcast",
+      "layersByRequest": {
+        "high": "1280x720@30",
+        "low": "320x180@20",
+        "medium": "640x360@19",
+        "highAgain": "1280x720@29"
+      },
+      "encoder": [
+        "320: SimulcastEncoderAdapter (OpenH264, OpenH264, OpenH264)",
+        "640: SimulcastEncoderAdapter (OpenH264, OpenH264, OpenH264)",
+        "1280: SimulcastEncoderAdapter (OpenH264, OpenH264, OpenH264)"
+      ],
+      "audioCodec": ["audio/opus minptime=10;useinbandfec=1"],
+      "dynacastStoppedAfterMs": 6294,
+      "adaptive": {
+        "small": "320x180@15",
+        "big": "640x360@21"
+      }
+    },
+    {
+      "mode": "own",
+      "codec": "h264",
+      "layers": "один",
+      "layersByRequest": {
+        "high": "1280x720@30",
+        "low": "1280x720@30",
+        "medium": "1280x720@29",
+        "highAgain": "1280x720@29"
+      },
+      "encoder": ["1280: ?"],
+      "audioCodec": ["audio/opus minptime=10;useinbandfec=1"],
+      "dynacastStoppedAfterMs": 6305,
+      "adaptive": {
+        "small": "320x180@31",
+        "big": "640x360@30"
+      }
+    },
+    {
+      "mode": "own",
+      "codec": "h265",
+      "layers": "simulcast",
+      "layersByRequest": {
+        "high": "1280x720@30",
+        "low": "320x180@21",
+        "medium": "640x360@20",
+        "highAgain": "1280x720@29"
+      },
+      "encoder": [
+        "1280: SimulcastEncoderAdapter (VideoToolbox, VideoToolbox, VideoToolbox) (аппаратный)",
+        "320: SimulcastEncoderAdapter (VideoToolbox, VideoToolbox, VideoToolbox) (аппаратный)",
+        "640: SimulcastEncoderAdapter (VideoToolbox, VideoToolbox, VideoToolbox) (аппаратный)"
+      ],
+      "audioCodec": ["audio/opus minptime=10;useinbandfec=1"],
+      "dynacastStoppedAfterMs": 6306,
+      "adaptive": {
+        "small": "320x180@20",
+        "big": "1280x720@29"
+      }
+    },
+    {
+      "mode": "own",
+      "codec": "vp9",
+      "layers": "L3T3_KEY",
+      "layersByRequest": {
+        "high": "1280x720@31",
+        "low": "320x180@21",
+        "medium": "640x360@29",
+        "highAgain": "1280x720@28"
+      },
+      "encoder": ["1280: libvpx"],
+      "audioCodec": ["audio/opus minptime=10;useinbandfec=1"],
+      "dynacastStoppedAfterMs": 6294,
+      "adaptive": {
+        "small": "320x180@20",
+        "big": "1280x720@29"
+      }
+    },
+    {
+      "mode": "own",
+      "audio": {
+        "dtx": true,
+        "red": true,
+        "undeclared": false
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 30,
+      "heard": true
+    },
+    {
+      "mode": "own",
+      "audio": {
+        "dtx": true,
+        "red": true,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 58,
+      "heard": true
+    },
+    {
+      "mode": "own",
+      "audio": {
+        "dtx": true,
+        "red": false,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;usedtx=1;useinbandfec=1"],
+      "packetsPerSecond": 32,
+      "kbps": 30,
+      "heard": true
+    },
+    {
+      "mode": "own",
+      "audio": {
+        "dtx": false,
+        "red": false,
+        "undeclared": true
+      },
+      "codec": ["audio/opus minptime=10;useinbandfec=1"],
+      "packetsPerSecond": 50,
+      "kbps": 34,
+      "heard": true
+    }
+  ]
+}

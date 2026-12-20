@@ -1,0 +1,39 @@
+{
+  "scenario": "enter",
+  "started": "2026-12-20T13:28:20.339Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "label": "VPS, одно соединение",
+      "path": ["prflx/udp"],
+      "rttDsMs": 84,
+      "rttMediaMs": 72,
+      "firstSoundP50": 575,
+      "firstSoundMax": 1191.02,
+      "steps": {
+        "token": 72,
+        "firstKey": 145,
+        "signal": 237,
+        "ice-checking-1": 259,
+        "pc-connecting-1": 259,
+        "ice-connected-1": 330,
+        "pc-connected-1": 473,
+        "connected": 500,
+        "published": 633
+      },
+      "videoLatencyP50": 182.56,
+      "videoLatencyP95": 189.01,
+      "concealments": 39,
+      "concealedMaxMs": 430,
+      "keyFrameRequests": 0,
+      "gaps": 0,
+      "gapMaxMs": 0,
+      "stalls": 9,
+      "stallMaxMs": 3259,
+      "held": 0,
+      "heldMaxMs": 0,
+      "dropped": 0
+    }
+  ]
+}

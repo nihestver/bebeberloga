@@ -1,0 +1,24 @@
+{
+  "name": "s2-livekit-e2ee",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Спайк S2: E2EE звонка в LiveKit с ключами из MLS",
+  "license": "Apache-2.0",
+  "main": "dist/node/electron-main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.node.json && vite build",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "livekit-client": "2.23.0",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/ws": "8.18.2",
+    "electron": "45.2.3",
+    "playwright-core": "1.66.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.6"
+  }
+}

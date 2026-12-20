@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Bebeberloga contributors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="ru">
+  <meta charset="utf-8" />
+  <title>S2 участник</title>
+  <style>
+    body {
+      margin: 0;
+      font: 13px monospace;
+      background: #101418;
+      color: #ddd;
+    }
+    #grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    video {
+      width: 240px;
+      height: 135px;
+      background: #000;
+    }
+    video.big {
+      width: 1280px;
+      height: 720px;
+    }
+    pre {
+      margin: 4px;
+    }
+  </style>
+  <pre id="hud">ожидание</pre>
+  <div id="grid"></div>
+  <script type="module" src="./peer.ts"></script>
+</html>

@@ -81,7 +81,7 @@ flowchart LR
 | A4 | Права и роли | `docs/spec/PERMISSIONS.md` | 0 | A1 | готово (черновик 1) |
 | A5 | Глоссарий | `docs/spec/GLOSSARY.md` | 0 | — | готово (черновик 1) |
 | S1 | Спайк: OpenMLS через FFI | [`S1-openmls-ffi.md`](S1-openmls-ffi.md) | 0 | — | готово (PR #4, #5) |
-| S2 | Спайк: E2EE звонка в LiveKit | [`S2-livekit-e2ee.md`](S2-livekit-e2ee.md) | 0 | S1 | не начат |
+| S2 | Спайк: E2EE звонка в LiveKit | [`S2-livekit-e2ee.md`](S2-livekit-e2ee.md) | 0 | S1 | готово (PR #87) |
 | S3 | Спайк: захват в Electron | [`S3-electron-capture.md`](S3-electron-capture.md) | 0 | — | готово (PR #23) |
 | S4 | Спайк: MLS Delivery Service | [`S4-mls-ds.md`](S4-mls-ds.md) | 0 | — | готово (PR #11) |
 | S5 | Спайк: звук приложения | [`S5-app-audio.md`](S5-app-audio.md) | 0 | — | готово (PR #63) |

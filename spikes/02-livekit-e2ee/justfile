@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 Bebeberloga contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Спайк S2. Из корня репозитория: just --justfile spikes/02-livekit-e2ee/justfile <рецепт>
+
+set windows-shell := ["bash", "-cu"]
+
+lib := if os() == "macos" { "libs2_mls_ffi.dylib" } else if os() == "windows" { "s2_mls_ffi.dll" } else { "libs2_mls_ffi.so" }
+
+default:
+    @just --list
+
+# Зависимости, LiveKit, модуль MLS, сборка
+setup: livekit addon
+    npm ci
+    npx install-electron
+    npm run build
+
+# livekit-server в bin/ (скрипт спайка S3; на Windows архив релиза кладётся в bin/ вручную)
+livekit:
+    LIVEKIT_VERSION=1.13.11 ../03-electron-capture/scripts/fetch-livekit.sh
+    mkdir -p bin
+    cp ../03-electron-capture/bin/livekit-server bin/livekit-server
+
+# Модуль MLS для Node под текущую ОС
+addon:
+    cargo build --release --locked --manifest-path mls-ffi/Cargo.toml
+    mkdir -p bin
+    cp "mls-ffi/target/release/{{ lib }}" bin/s2-mls.node
+
+# Модуль MLS под linux/amd64 — для тест-сервера и стенда Ubuntu
+addon-linux:
+    mkdir -p bin out/linux-target
+    docker build -q -t s2-cross -f deploy/cross.Dockerfile deploy
+    docker run --rm -v "{{ justfile_directory() }}/..:/spikes" \
+        -e CARGO_TARGET_DIR=/spikes/02-livekit-e2ee/out/linux-target s2-cross \
+        cargo build --release --locked --target x86_64-unknown-linux-gnu \
+        --manifest-path /spikes/02-livekit-e2ee/mls-ffi/Cargo.toml
+    cp out/linux-target/x86_64-unknown-linux-gnu/release/libs2_mls_ffi.so bin/s2-mls.linux-amd64.node
+
+build:
+    npm run build
+
+# Модульные тесты и группа звонка через заглушку DS
+test: build
+    npm run typecheck
+    node --test test/*.test.ts test/*.test.mjs
+
+lint:
+    cargo fmt --check --manifest-path mls-ffi/Cargo.toml
+    cargo clippy --release --locked --manifest-path mls-ffi/Cargo.toml -- -D warnings
+    shellcheck scripts/*.sh
+
+# Ручной режим: звонок на три окна
+manual: build
+    env -u ELECTRON_RUN_AS_NODE npx electron .
+
+# Быстрая проверка: три окна, оба варианта E2EE
+smoke: build
+    node dist/node/smoke.js
+
+# Сценарий замера: call, lag, overhead, leak, spoof, backup, quality, loss, enter, agents, jitter, soak, churn
+run scenario: build
+    node dist/node/run.js {{ scenario }}

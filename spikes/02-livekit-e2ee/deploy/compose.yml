@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 Bebeberloga contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Удалённая половина стенда S2: LiveKit и заглушка DS, по желанию coturn. Порты — стенда агента
+# (docs/dev/WORKFLOW.md, «Стенд агента»): 18080/tcp, 17881/tcp, 40000–40999/udp.
+# Docker Hub с тест-сервера отдаёт слои с перебоями, поэтому образ-основа — Debian с glibc, который
+# там уже есть (postgres), а LiveKit (релиз с GitHub) и Node (mise) подключены каталогами.
+# Переменные создаёт scripts/vps.sh: случайные на каждый запуск. Томов нет.
+name: bb-agent
+
+services:
+  livekit:
+    image: postgres:16.16
+    pull_policy: never
+    user: "${S2_OWNER}"
+    read_only: true
+    volumes: ["../s2-livekit-bin:/livekit:ro"]
+    entrypoint: ["/livekit/livekit-server"]
+    network_mode: host
+    mem_limit: 384m
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 17880
+        bind_addresses: ["127.0.0.1"]
+        rtc:
+          udp_port: 40000
+          tcp_port: ${S2_RTC_TCP}
+          node_ip: ${S2_NODE_IP}
+          use_external_ip: false
+        keys:
+          ${S2_API_KEY}: ${S2_API_SECRET}
+        logging:
+          level: warn
+
+  ds:
+    image: postgres:16.16
+    pull_policy: never
+    network_mode: host
+    mem_limit: 192m
+    user: "${S2_OWNER}"
+    working_dir: /s2
+    read_only: true
+    volumes: ["./:/s2:ro", "${S2_NODE_DIR}:/node:ro"]
+    entrypoint: ["/node/bin/node", "dist/node/ds.js"]
+    environment:
+      S2_ADDON: /s2/bin/s2-mls.node
+      S2_DS_PORT: "18080"
+      S2_SFU_PORT: "17880"
+      S2_API_KEY: ${S2_API_KEY}
+      S2_API_SECRET: ${S2_API_SECRET}
+      S2_DS_KEY: ${S2_DS_KEY}
+
+  turn:
+    image: ghcr.io/coturn/coturn:4.7.0
+    profiles: ["turn"]
+    network_mode: host
+    user: "${S2_OWNER}"
+    mem_limit: 96m
+    volumes: ["./turn:/turn:ro"]
+    # ретрансляция разрешена только на этот же сервер
+    command:
+      - -c
+      - /turn/turn.conf
+      - --log-file=stdout
+      - --no-cli
+      - --listening-ip=${S2_NODE_IP}
+      - --relay-ip=${S2_NODE_IP}
+      - --listening-port=13478
+      - --tls-listening-port=17881
+      - --min-port=40100
+      - --max-port=40999
+      - --cert=/turn/cert.crt
+      - --pkey=/turn/cert-private
+      - --no-multicast-peers
+      - --no-tcp-relay
+      - --denied-peer-ip=0.0.0.0-255.255.255.255
+      - --allowed-peer-ip=${S2_NODE_IP}

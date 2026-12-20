@@ -1,0 +1,158 @@
+{
+  "scenario": "leak",
+  "started": "2026-12-20T14:23:55.684Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "mode": "own",
+      "codec": "vp8",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "byteIdentical": 297,
+      "withPlaintext": 0,
+      "clearBytes": {
+        "audio": [0],
+        "video": [3, 10]
+      },
+      "audioCodec": ["audio/red"]
+    },
+    {
+      "mode": "own",
+      "codec": "vp8",
+      "stripAudioLevel": true,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0,
+      "byteIdentical": 298,
+      "withPlaintext": 0,
+      "clearBytes": {
+        "audio": [0],
+        "video": [3, 10]
+      },
+      "audioCodec": ["audio/red"]
+    },
+    {
+      "mode": "own",
+      "codec": "vp9",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "byteIdentical": 205,
+      "withPlaintext": 0,
+      "clearBytes": {
+        "audio": [0],
+        "video": [0]
+      },
+      "audioCodec": ["audio/red"]
+    },
+    {
+      "mode": "own",
+      "codec": "h264",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "byteIdentical": 285,
+      "withPlaintext": 0,
+      "clearBytes": {
+        "audio": [0],
+        "video": [7, 37]
+      },
+      "audioCodec": ["audio/red"]
+    },
+    {
+      "mode": "own",
+      "codec": "h265",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "byteIdentical": 297,
+      "withPlaintext": 0,
+      "clearBytes": {
+        "audio": [0],
+        "video": [8, 100]
+      },
+      "audioCodec": ["audio/red"]
+    },
+    {
+      "mode": "lk",
+      "codec": "vp8",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "decryptedByLkFormat": 300
+    },
+    {
+      "mode": "lk",
+      "codec": "vp8",
+      "stripAudioLevel": true,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0,
+      "decryptedByLkFormat": 300
+    },
+    {
+      "mode": "lk",
+      "codec": "vp9",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "decryptedByLkFormat": 300
+    },
+    {
+      "mode": "lk",
+      "codec": "h264",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "decryptedByLkFormat": 299
+    },
+    {
+      "mode": "lk",
+      "codec": "h265",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "decryptedByLkFormat": 300
+    },
+    {
+      "mode": "off",
+      "codec": "vp8",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "decryptedByLkFormat": 0
+    },
+    {
+      "mode": "off",
+      "codec": "vp8",
+      "stripAudioLevel": true,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0,
+      "decryptedByLkFormat": 0
+    },
+    {
+      "mode": "off",
+      "codec": "vp9",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "decryptedByLkFormat": 0
+    },
+    {
+      "mode": "off",
+      "codec": "h264",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "decryptedByLkFormat": 0
+    },
+    {
+      "mode": "off",
+      "codec": "h265",
+      "stripAudioLevel": false,
+      "sfuFrames": 300,
+      "loudnessSeenBySfu": 0.25,
+      "decryptedByLkFormat": 0
+    }
+  ]
+}

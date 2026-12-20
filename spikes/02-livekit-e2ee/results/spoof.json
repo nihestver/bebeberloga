@@ -1,0 +1,40 @@
+{
+  "scenario": "spoof",
+  "started": "2026-12-20T14:23:28.215Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "mode": "lk",
+      "fakeJoined": "позже",
+      "openAudioPlayed": true,
+      "openVideoShown": true,
+      "honestAudioPlayed": true,
+      "droppedFrames": 0
+    },
+    {
+      "mode": "lk",
+      "fakeJoined": "раньше",
+      "openAudioPlayed": true,
+      "openVideoShown": true,
+      "honestAudioPlayed": true,
+      "droppedFrames": 0
+    },
+    {
+      "mode": "own",
+      "fakeJoined": "позже",
+      "openAudioPlayed": false,
+      "openVideoShown": false,
+      "honestAudioPlayed": true,
+      "droppedFrames": 338
+    },
+    {
+      "mode": "own",
+      "fakeJoined": "раньше",
+      "openAudioPlayed": false,
+      "openVideoShown": false,
+      "honestAudioPlayed": true,
+      "droppedFrames": 344
+    }
+  ]
+}
