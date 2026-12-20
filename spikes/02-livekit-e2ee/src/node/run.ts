@@ -11,7 +11,9 @@ import { join } from "node:path";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import type { Mode, PeerConfig, TapFrame } from "../shared/config";
+import { CODEC_ID, codecFromMime, layoutOf, unescapeNal } from "../shared/framing";
 import { ReceiveRing, TIMING } from "../shared/keyring";
+import { concat, decodeHeader, deriveFrameKey, open, SUITE_AES128 } from "../shared/sframe";
 import { CallAgent } from "./agent";
 import { Bench, settled, sleep, stats, until, type PeerStats } from "./bench";
 import { DeliveryService } from "./ds";
@@ -351,6 +353,47 @@ function leaks(f: { clear: number; plain?: string; wire: string }): boolean {
   return false;
 }
 
+/**
+ * Кадр, каким его отдал SFU, расшифровывается ключом из MLS так же, как в worker-е получателя.
+ * Открытый или подменённый кадр тег не пройдёт, поэтому «все расшифрованы» — и есть проверка.
+ */
+async function ownOpen(raw: Buffer, epoch: number, f: TapFrame): Promise<string> {
+  const data = un(f.wire);
+  const codec = codecFromMime(f.codec);
+  const layout = codec && layoutOf(codec, f.key, data);
+  if (!codec || !layout) return "format";
+  const head = data.subarray(0, layout.clear);
+  const body = new Uint8Array(data.subarray(layout.clear));
+  const sealed = layout.annexB ? unescapeNal(head, body) : body;
+  const header = sealed && decodeHeader(sealed);
+  if (!sealed || !header) return "format";
+  if (header.kid !== epoch % TIMING.ring) return "otherEpoch";
+  try {
+    const key = await deriveFrameKey(new Uint8Array(raw), header.kid, SUITE_AES128);
+    await open(key, header, concat(Uint8Array.of(CODEC_ID[codec]), head), sealed);
+    return "decrypted";
+  } catch {
+    return "auth";
+  }
+}
+async function openAll(
+  raw: Buffer,
+  epoch: number,
+  frames: TapFrame[],
+): Promise<Record<string, number>> {
+  const n: Record<string, number> = { decrypted: 0, auth: 0, format: 0, otherEpoch: 0 };
+  for (const f of frames) {
+    const r = await ownOpen(raw, epoch, f);
+    n[r] = (n[r] ?? 0) + 1;
+  }
+  return n;
+}
+type Keyed = {
+  mediaKey(d: string, e: string): Buffer;
+  device: { epoch(g: Buffer): number };
+  group: Buffer;
+};
+
 /** Что видит SFU: наблюдатель получает кадры ровно такими, какими их отдаёт сервер. */
 async function leak(): Promise<void> {
   const b = new Bench();
@@ -400,6 +443,13 @@ async function leak(): Promise<void> {
               .filter((f): f is TapFrame => f !== undefined);
             row.byteIdentical = same.length;
             row.withPlaintext = same.filter(leaks).length;
+            const k = eye.agent as unknown as Keyed;
+            const enc = Object.keys(a.sent)[0]?.split(".")[1] ?? "";
+            row.sfuFramesOpened = await openAll(
+              k.mediaKey("p1", enc),
+              k.device.epoch(k.group),
+              seen,
+            );
             row.clearBytes = Object.fromEntries(
               ["audio", "video"].map((k) => [
                 k,
@@ -543,7 +593,13 @@ async function backup(): Promise<void> {
         ),
         framesFromSfu: (ex.worker?.taps ?? []).filter((f) => f.kind === "video").length,
         decrypted: sum(video.map((t) => t.frames)),
-        rejected: sum(video.map((t) => t.dropFormat + t.dropAuth + t.dropTimeout + t.dropBehind)),
+        rejected: {
+          format: sum(video.map((t) => t.dropFormat)),
+          auth: sum(video.map((t) => t.dropAuth)),
+          timeout: sum(video.map((t) => t.dropTimeout)),
+          behind: sum(video.map((t) => t.dropBehind)),
+          replay: sum(video.map((t) => t.dropReplay)),
+        },
         events: [...tx.events, ...rx.events].slice(0, 4),
       });
       await b.close([s, r, eye]);
@@ -1266,6 +1322,142 @@ async function churn(): Promise<void> {
   }
 }
 
+/**
+ * ADR-0035 п. 3: n-я установка преобразования бросает исключение (так бывает в Chromium). Окно
+ * обязано закрыть соединение; всё, что успело дойти до SFU, должно расшифроваться ключом из MLS.
+ */
+async function failsafe(): Promise<void> {
+  const b = new Bench();
+  await b.start();
+  try {
+    for (const n of list("S2_BREAK", "1,2,3").map(Number)) {
+      const room = b.room();
+      const watch = { audio: false, video: null, observe: true, tap: 5000 };
+      const eye = await b.open("electron", "eye", b.config(room, watch));
+      const p1 = await b.open(
+        "electron",
+        "p1",
+        b.config(room, { video: cam({ simulcast: false }), breakTransform: n, tap: 5000 }),
+      );
+      await eye.call("join");
+      const join = await p1.call("join").then(
+        () => "ok",
+        (e: unknown) => String(e).split("\n")[0] ?? "",
+      );
+      await sleep(5000);
+      const [a, o] = await Promise.all([stats(p1), stats(eye)]);
+      const k = eye.agent as unknown as Keyed;
+      const seen = o.worker?.taps ?? [];
+      const enc = Object.keys(a.sent)[0]?.split(".")[1] ?? "";
+      out({
+        breakAt: n,
+        join,
+        closed: a.marks.fatal !== undefined,
+        why: a.events.filter((e) => e.includes("e2ee")).slice(0, 1),
+        framesSent: (a.worker?.taps ?? []).length,
+        sfuFrames: seen.length,
+        sfuFramesOpened: seen.length
+          ? await openAll(k.mediaKey("p1", enc), k.device.epoch(k.group), seen)
+          : {},
+      });
+      await b.close([eye, p1]);
+    }
+  } finally {
+    await b.stop();
+  }
+}
+
+/**
+ * Медленная утечка без ожидания в 12 часов: звонок без входов и выходов, замер каждые 10 с, наклон
+ * прямой по замерам переводится в рост за 12 часов. Прогрев в расчёт не входит.
+ */
+async function steady(): Promise<void> {
+  const b = new Bench();
+  await b.start();
+  const warmup = Number(env("S2_WARMUP_MIN", "5")) * 60_000;
+  const length = Number(env("S2_MINUTES", "20")) * 60_000;
+  const ids = ["p1", "p2"];
+  try {
+    for (const mode of list("S2_MODES", "own,off") as Mode[]) {
+      const cfg = b.config(b.room(), { mode, video: cam({ width: 640, height: 360, kbps: 450 }) });
+      const base: Peer[] = [];
+      for (const id of ids) {
+        const p = await b.open("electron", id, cfg);
+        base.push(p);
+        await p.call("join");
+      }
+      await settled(base, true);
+      await sleep(warmup);
+      await Promise.all(base.map((p) => stats(p, true)));
+      const t0 = Date.now();
+      const seen = ids.map(() => [] as { h: number; mb: number; cpu: number }[]);
+      while (Date.now() - t0 < length) {
+        ids.forEach((id, i) => {
+          const x = b.host.procs.find((q) => q.peer === id);
+          if (x) seen[i]?.push({ h: (Date.now() - t0) / 3.6e6, mb: x.memoryMb, cpu: x.cpuSeconds });
+        });
+        await sleep(10_000);
+      }
+      const s = await Promise.all(base.map((p) => stats(p, true)));
+      ids.forEach((peer, i) => {
+        const v = seen[i] ?? [];
+        const load = v.slice(1).map((x, j) => {
+          const from = v[j] as (typeof v)[0];
+          return { h: x.h, y: ((x.cpu - from.cpu) / ((x.h - from.h) * 3600)) * 100 };
+        });
+        const memory = v.map((x) => ({ h: x.h, y: x.mb }));
+        out({
+          mode,
+          peer,
+          minutes: length / 60_000,
+          samples: v.length,
+          memoryMb: trend(memory),
+          cpuPercent: trend(load),
+          memoryByMinuteMb: perMinute(memory),
+          cpuByMinute: perMinute(load),
+        });
+      });
+      out({
+        mode,
+        workerTracks: s.map((x) => x.worker?.tracks.length ?? 0),
+        ringSlots: s.map((x) => x.worker?.slots ?? 0),
+        ...breaks(s, ids),
+      });
+      await b.close(base);
+    }
+  } finally {
+    await b.stop();
+  }
+}
+
+type Sample = { h: number; y: number };
+const round1 = (x: number): number => Math.round(x * 10) / 10;
+/** Медиана первой и последней четверти и рост за 12 часов по прямой (наименьшие квадраты). */
+function trend(v: Sample[]): Record<string, number | null> {
+  const q = Math.floor(v.length / 4);
+  const mh = sum(v.map((x) => x.h)) / v.length;
+  const my = sum(v.map((x) => x.y)) / v.length;
+  const slope =
+    sum(v.map((x) => (x.h - mh) * (x.y - my))) / sum(v.map((x) => (x.h - mh) * (x.h - mh)));
+  return {
+    first: quant(
+      v.slice(0, q).map((x) => x.y),
+      0.5,
+    ),
+    last: quant(
+      v.slice(-q).map((x) => x.y),
+      0.5,
+    ),
+    perHour: round1(slope),
+    per12h: round1(slope * 12),
+  };
+}
+const perMinute = (v: Sample[]): number[] =>
+  Array.from({ length: Math.ceil((v.at(-1)?.h ?? 0) * 60) }, (_, m) => {
+    const y = v.filter((x) => Math.floor(x.h * 60) === m).map((x) => x.y);
+    return round1(sum(y) / y.length);
+  });
+
 const scenarios: Record<string, () => Promise<void>> = {
   call,
   lag,
@@ -1280,6 +1472,8 @@ const scenarios: Record<string, () => Promise<void>> = {
   jitter,
   soak,
   churn,
+  steady,
+  failsafe,
 };
 
 async function main(): Promise<void> {

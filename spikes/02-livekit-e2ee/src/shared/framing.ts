@@ -11,6 +11,15 @@
 // Открытые байты входят в AAD: подменить их незаметно нельзя.
 
 export type Codec = "opus" | "red" | "vp8" | "vp9" | "h264" | "h265";
+/** Вид данных входит в AAD: сервер не может выдать RED за Opus или трек одного кодека за другой. */
+export const CODEC_ID: Record<Codec, number> = {
+  opus: 1,
+  red: 2,
+  vp8: 3,
+  vp9: 4,
+  h264: 5,
+  h265: 6,
+};
 
 export interface Layout {
   /** Сколько байт от начала кадра открыто. */

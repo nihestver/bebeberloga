@@ -9,6 +9,7 @@
 
 import type { CryptoStats, TapFrame } from "../shared/config.ts";
 import {
+  CODEC_ID,
   codecFromMime,
   escapeNal,
   layoutOf,
@@ -59,11 +60,17 @@ export type ToWorker =
       op: "epoch";
       epoch: number;
       removal: boolean;
+      /** Для какого encryptor_id выведен `send`: ключ чужого запуска шифратора не принимается. */
+      encryptor: string;
       send: Uint8Array<ArrayBuffer>;
       recv: { id: string; key: Uint8Array<ArrayBuffer> }[];
     }
   | { op: "key"; epoch: number; id: string; key: Uint8Array<ArrayBuffer> }
-  | { op: "pause"; on: boolean }
+  /** Снятие паузы действует, только когда стоит ключ отправки не старше `epoch`. */
+  | { op: "pause"; on: true }
+  | { op: "pause"; on: false; epoch: number }
+  /** Выход или удаление из звонка: ключи стираются, отправка прекращается. */
+  | { op: "end" }
   | { op: "stats"; n: number; reset: boolean };
 export type FromWorker =
   | {
@@ -91,6 +98,10 @@ let ring = new ReceiveRing<PeerFrameKey>(timing);
 let sendKeys = new SendKeys<{ frame: FrameKey; index: number }>(timing);
 let ctr = 0;
 let paused = false;
+/** Пауза снимется, когда встанет ключ отправки этой эпохи. */
+let resumeAt: number | null = null;
+let sendEpoch = -1;
+let ended = false;
 /** Ключ эпохи не удалось принять: прежним ключом больше не шифруем до следующей удачной эпохи. */
 let broken = false;
 let lateMax = 0;
@@ -98,9 +109,6 @@ const taps: TapFrame[] = [];
 const tracks = new Map<number, Track>();
 const now = (): number => performance.now();
 const b64 = (b: Uint8Array): string => btoa(Array.from(b, (c) => String.fromCharCode(c)).join(""));
-
-/** Вид данных входит в AAD: сервер не может выдать RED за Opus или трек одного кодека за другой. */
-const CODEC_ID: Record<Codec, number> = { opus: 1, red: 2, vp8: 3, vp9: 4, h264: 5, h265: 6 };
 
 /** Ожидающие ключа просыпаются на каждом изменении кольца. */
 let wake: (() => void)[] = [];
@@ -247,7 +255,7 @@ class Track {
 
   private async encrypt(frame: Frame): Promise<Frame | null> {
     const t0 = now();
-    const active = paused || broken ? null : sendKeys.current(t0);
+    const active = paused || broken || ended ? null : sendKeys.current(t0);
     if (!active) {
       this.s.dropNoKey++;
       return null;
@@ -407,12 +415,10 @@ setInterval(() => {
   sendKeys.current(now());
 }, 50);
 
-postMessage({
-  op: "ready",
-  encryptor: Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join(""),
-} satisfies FromWorker);
+const encryptor = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) =>
+  b.toString(16).padStart(2, "0"),
+).join("");
+postMessage({ op: "ready", encryptor } satisfies FromWorker);
 
 async function handle(m: Exclude<ToWorker, { op: "attach" }>): Promise<void> {
   switch (m.op) {
@@ -432,30 +438,58 @@ async function handle(m: Exclude<ToWorker, { op: "attach" }>): Promise<void> {
       break;
     }
     case "epoch": {
+      if (ended) return;
       const at = now();
       const index = keyIndex(m.epoch, 0, timing.ring);
+      // срок жизни прежних ключей приёма идёт с commit-а, даже если вывод новых не удастся
+      ring.advance(m.epoch, m.removal, at);
+      changed();
+      if (m.encryptor !== encryptor) {
+        m.send.fill(0);
+        for (const r of m.recv) r.key.fill(0);
+        // ключ выведен для другого запуска шифратора: счётчик CTR этого запуска с ним уже встречался
+        throw new Error("ключ отправки выведен для другого encryptor_id");
+      }
       const [own, ...recv] = await Promise.all([
         derive(m.send, index),
         ...m.recv.map((r) => derive(r.key, index)),
       ]);
-      ring.advance(m.epoch, m.removal, at);
       m.recv.forEach((r, i) =>
         ring.set(m.epoch, r.id, { frame: recv[i] as FrameKey, replay: new ReplayWindow() }),
       );
       // после сбоя прежним ключом шифровать нельзя, поэтому без задержки
       sendKeys.advance(m.epoch, { frame: own, index }, m.removal || broken, at);
       broken = false;
+      sendEpoch = Math.max(sendEpoch, m.epoch);
+      if (resumeAt !== null && sendEpoch >= resumeAt) {
+        paused = false;
+        resumeAt = null;
+      }
       changed();
       break;
     }
     case "key": {
+      if (ended) {
+        m.key.fill(0);
+        return;
+      }
       const index = keyIndex(m.epoch, 0, timing.ring);
       ring.set(m.epoch, m.id, { frame: await derive(m.key, index), replay: new ReplayWindow() });
       changed();
       break;
     }
     case "pause":
-      paused = m.on;
+      if (m.on) {
+        paused = true;
+        resumeAt = null;
+      } else if (sendEpoch >= m.epoch) paused = false;
+      else resumeAt = m.epoch;
+      break;
+    case "end":
+      ended = true;
+      ring = new ReceiveRing(timing);
+      sendKeys = new SendKeys(timing);
+      changed();
       break;
     case "stats":
       postMessage({

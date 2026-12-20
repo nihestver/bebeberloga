@@ -91,6 +91,10 @@ pub struct Device {
     signer: SignatureKeyPair,
     credential: CredentialWithKey,
     groups: HashMap<Vec<u8>, MlsGroup>,
+    /// Кого удалил последний применённый commit (спайк S2): по Remove-предложениям в самом
+    /// commit-е, а не по сравнению состава — удаление и повторный вход того же устройства
+    /// в одном commit-е состав не меняют.
+    last_removed: Vec<String>,
 }
 
 impl Device {
@@ -110,6 +114,7 @@ impl Device {
             signer,
             credential,
             groups: HashMap::new(),
+            last_removed: Vec::new(),
         })
     }
 
@@ -219,7 +224,18 @@ impl Device {
     /// подтвердить собственный commit — явный ответ сервера, не возврат сообщения.
     pub fn merge_pending_commit(&mut self, group_id: &[u8]) -> Result<()> {
         let group = self.groups.get_mut(group_id).ok_or(Error::UnknownGroup)?;
-        group.merge_pending_commit(&self.provider).map_err(mls)
+        let removed = group
+            .pending_commit()
+            .map(|c| removed_names(group, c))
+            .unwrap_or_default();
+        group.merge_pending_commit(&self.provider).map_err(mls)?;
+        self.last_removed = removed;
+        Ok(())
+    }
+
+    /// Имена участников, удалённых последним применённым commit-ом.
+    pub fn last_removed(&self) -> &[String] {
+        &self.last_removed
     }
 
     /// Отбросить свой неподтверждённый commit (сервер отверг — не та эпоха).
@@ -288,7 +304,9 @@ impl Device {
             // Чужой commit применяется без разбора: в продукте перед merge проверяются
             // предложения, которые он покрывает, по той же политике, что и выше.
             ProcessedMessageContent::StagedCommitMessage(c) => {
+                let removed = removed_names(group, &c);
                 group.merge_staged_commit(&self.provider, *c).map_err(mls)?;
+                self.last_removed = removed;
                 Ok(Received::Commit {
                     epoch: group.epoch().as_u64(),
                 })
@@ -526,6 +544,14 @@ pub fn message_header(message: &[u8]) -> Result<(Vec<u8>, u64)> {
         protocol_message.group_id().as_slice().to_vec(),
         protocol_message.epoch().as_u64(),
     ))
+}
+
+fn removed_names(group: &MlsGroup, commit: &StagedCommit) -> Vec<String> {
+    commit
+        .remove_proposals()
+        .filter_map(|p| group.member(p.remove_proposal().removed()))
+        .map(credential_name)
+        .collect()
 }
 
 fn credential_name(credential: &Credential) -> String {

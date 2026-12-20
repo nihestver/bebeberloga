@@ -31,6 +31,8 @@ export interface WorkerReport {
 }
 export interface E2ee {
   options: Pick<RoomOptions, "encryption">;
+  /** Преобразование не встало: окно обязано закрыть соединение (ADR-0035 п. 3). */
+  onFatal?: (reason: string) => void;
   onKeys(e: KeyEvent): void;
   report(reset: boolean): Promise<WorkerReport>;
   dispose(): void;
@@ -76,6 +78,7 @@ export class LkE2ee implements E2ee {
   }
 
   onKeys(e: KeyEvent): void {
+    if (e.t === "end") return this.dispose();
     if (e.t === "key")
       void this.keys.set(e.recv.device, keyIndex(e.epoch, 0, TIMING.ring), bytes(e.recv.key));
     if (e.t !== "epoch") return;
@@ -123,12 +126,14 @@ export class OwnE2ee implements E2ee, BaseE2EEManager {
   private cfg: PeerConfig;
   private self: string;
   private coders = 0;
+  private transforms = 0;
   private n = 0;
   private waiting = new Map<number, (r: WorkerReport) => void>();
   private listeners = new Map<string, Listener[]>();
   /** encryptor_id создаёт worker вместе со своим счётчиком; окно только публикует его. */
   readonly encryptor: Promise<string>;
   readonly errors: string[] = [];
+  onFatal?: (reason: string) => void;
 
   constructor(self: string, cfg: PeerConfig) {
     this.cfg = cfg;
@@ -159,14 +164,18 @@ export class OwnE2ee implements E2ee, BaseE2EEManager {
     if (e.t === "epoch") {
       const send = bytes(e.send);
       const recv = e.recv.map((r) => ({ id: id(r), key: bytes(r.key) }));
-      this.post({ op: "epoch", epoch: e.epoch, removal: e.removal, send, recv }, [
-        send.buffer,
-        ...recv.map((r) => r.key.buffer),
-      ]);
+      const m = {
+        op: "epoch",
+        epoch: e.epoch,
+        removal: e.removal,
+        encryptor: e.encryptor,
+      } as const;
+      this.post({ ...m, send, recv }, [send.buffer, ...recv.map((r) => r.key.buffer)]);
     } else if (e.t === "key") {
       const key = bytes(e.recv.key);
       this.post({ op: "key", epoch: e.epoch, id: id(e.recv), key }, [key.buffer]);
-    } else if (e.t === "pause") this.post({ op: "pause", on: e.on });
+    } else if (e.t === "pause") this.post(e.on ? { op: "pause", on: true } : { ...e, op: "pause" });
+    else if (e.t === "end") this.post({ op: "end" });
   }
 
   report(reset: boolean): Promise<WorkerReport> {
@@ -187,8 +196,21 @@ export class OwnE2ee implements E2ee, BaseE2EEManager {
    */
   cover(t: RTCRtpTransceiver): void {
     if (!this.cfg.guard) return;
-    this.attach(t.sender, "send");
-    this.attach(t.receiver, "recv");
+    try {
+      this.attach(t.sender, "send");
+      this.attach(t.receiver, "recv");
+    } catch (e) {
+      // трек без преобразования не должен остаться в соединении ни на одни переговоры
+      void t.sender.replaceTrack(null).catch(() => undefined);
+      t.stop();
+      this.fatal(e);
+    }
+  }
+
+  private fatal(e: unknown): void {
+    const reason = `преобразование не встало: ${e instanceof Error ? e.message : String(e)}`;
+    this.errors.push(reason);
+    this.onFatal?.(reason);
   }
 
   private attach(coder: Coder, dir: "send" | "recv", known?: Partial<AttachOptions>): void {
@@ -212,14 +234,26 @@ export class OwnE2ee implements E2ee, BaseE2EEManager {
       if (known) this.post({ op: "repoint", options });
       return;
     }
-    coder[CODER] = n;
+    if (++this.transforms === this.cfg.breakTransform)
+      throw new DOMException("проверка failsafe", "InvalidStateError");
     if (this.cfg.transform === "script") {
       (coder as RTCRtpReceiver).transform = new RTCRtpScriptTransform(this.worker, options);
-      return;
+    } else {
+      const s = coder.createEncodedStreams?.();
+      if (!s) throw new Error("нет encoded transforms");
+      this.post({ op: "attach", ...options, ...s }, [s.readable, s.writable]);
     }
-    const s = coder.createEncodedStreams?.();
-    if (!s) throw new Error("нет encoded transforms");
-    this.post({ op: "attach", ...options, ...s }, [s.readable, s.writable]);
+    // метка — только после успеха: иначе повторная попытка решит, что трек уже закрыт
+    coder[CODER] = n;
+  }
+
+  /** Вызов из событий livekit-client: сбой здесь тоже закрывает соединение. */
+  private guarded(coder: Coder, dir: "send" | "recv", known: Partial<AttachOptions>): void {
+    try {
+      this.attach(coder, dir, known);
+    } catch (e) {
+      this.fatal(e);
+    }
   }
 
   // --- BaseE2EEManager ---
@@ -228,7 +262,7 @@ export class OwnE2ee implements E2ee, BaseE2EEManager {
     room.localParticipant.on(
       ParticipantEvent.LocalSenderCreated,
       (sender: RTCRtpSender, track: Track) =>
-        this.attach(sender, "send", {
+        this.guarded(sender, "send", {
           track: `send:${track.mediaStreamID}`,
           kind: track.kind === "video" ? "video" : "audio",
         }),
@@ -236,7 +270,7 @@ export class OwnE2ee implements E2ee, BaseE2EEManager {
     room.on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
       if (!track.receiver) return;
       // объявленный сервером вид шифрования не важен: расшифровка обязательна для любого трека
-      this.attach(track.receiver, "recv", {
+      this.guarded(track.receiver, "recv", {
         track: `recv:${participant.identity}:${pub.trackName}`,
         id: `${participant.identity}/${encryptorOf(pub.trackName) ?? "?"}`,
         codec: pub.mimeType,

@@ -16,6 +16,8 @@ export interface CallDevice {
   receive(message: Buffer): number | null;
   epoch(groupId: Buffer): number;
   members(groupId: Buffer): string[];
+  /** Удалённые последним применённым commit-ом — по его Remove-предложениям. */
+  lastRemoved(): string[];
   leafIndex(groupId: Buffer, name: string): number;
   mediaKey(groupId: Buffer, deviceId: Buffer, trackClass: number, encryptorId: Buffer): Buffer;
 }

@@ -46,6 +46,8 @@ export interface PeerConfig {
   guard: boolean;
   /** Нестандартный флаг Chromium encodedInsertableStreams: без преобразования кадры не идут. */
   legacyFlag: boolean;
+  /** Проверка `failsafe`: n-я установка преобразования бросает исключение, как InvalidState в Chromium. */
+  breakTransform?: number;
 }
 
 /** Итоговая конфигурация ADR-0035. */

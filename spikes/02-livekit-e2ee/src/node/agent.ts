@@ -17,9 +17,20 @@ export interface PeerKey {
 /** Агент → окно. */
 export type KeyEvent =
   | { t: "ack"; token: string }
-  | { t: "epoch"; epoch: number; removal: boolean; send: string; recv: PeerKey[] }
+  | {
+      t: "epoch";
+      epoch: number;
+      removal: boolean;
+      /** Для какого encryptor_id выведен `send`. */
+      encryptor: string;
+      send: string;
+      recv: PeerKey[];
+    }
   | { t: "key"; epoch: number; recv: PeerKey }
-  | { t: "pause"; on: boolean };
+  | { t: "pause"; on: true }
+  | { t: "pause"; on: false; epoch: number }
+  /** Выход или удаление: окно стирает ключи и прекращает отправку. */
+  | { t: "end" };
 
 export interface AgentOptions {
   /** Удержать применение чужих commit-ов: модель отставшего получателя. */
@@ -48,6 +59,8 @@ export class CallAgent extends EventEmitter<{ key: [KeyEvent]; removed: [] }> {
   private removes = new Map<string, NodeJS.Timeout>();
   private overdue = new Set<string>();
   private paused = false;
+  /** Сообщения DS, которые не удалось обработать: отправка стоит до следующей удачной эпохи. */
+  readonly failures: string[] = [];
   private inbox: Promise<void> = Promise.resolve();
   rttMs = 0;
   /** Моменты применения эпох (мс Unix) — разброс между участниками. */
@@ -88,7 +101,7 @@ export class CallAgent extends EventEmitter<{ key: [KeyEvent]; removed: [] }> {
       this.inbox = this.inbox.then(async () => {
         const wait = due - performance.now();
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-        this.handle(m);
+        this.process(m);
       });
     });
   }
@@ -123,6 +136,25 @@ export class CallAgent extends EventEmitter<{ key: [KeyEvent]; removed: [] }> {
     this.dropTimers();
     this.send({ t: "leave" });
     this.inGroup = false;
+    this.emit("key", { t: "end" });
+  }
+
+  /** Очередь не рвётся: следующее сообщение DS обрабатывается и после сбоя. */
+  process(m: FromDs): void {
+    try {
+      this.handle(m);
+    } catch (e) {
+      this.fail(m.t, e);
+    }
+  }
+
+  /** ADR-0035 п. 6: сбой на пути «commit → exporter → окно» останавливает отправку. */
+  private fail(what: string, e: unknown): void {
+    this.failures.push(`${what}: ${e instanceof Error ? e.message : String(e)}`);
+    if (!this.paused) {
+      this.paused = true;
+      this.emit("key", { t: "pause", on: true });
+    }
   }
 
   close(): void {
@@ -166,45 +198,40 @@ export class CallAgent extends EventEmitter<{ key: [KeyEvent]; removed: [] }> {
     );
   }
 
-  /** Удалил ли commit кого-то — по самой группе MLS, а не по слову DS. */
-  private removed(before: string[]): boolean {
-    const now = new Set(this.device.members(this.group));
-    return before.some((m) => !now.has(m));
-  }
-
   private dropTimers(): void {
     for (const t of this.removes.values()) clearTimeout(t);
     this.removes.clear();
     this.overdue.clear();
   }
 
-  private entered(epoch: number, removal: boolean, own: boolean): void {
+  /**
+   * Новая эпоха применена. `removed` — по Remove-предложениям самого commit-а (MLS), а не по
+   * составу: удаление и повторный вход того же устройства в одном commit-е — тоже удаление.
+   */
+  private entered(epoch: number, removed: string[], own: boolean): void {
     this.inGroup = true;
     this.hasPending = false;
     for (const [id, p] of this.proposals) if (p.epoch < epoch) this.proposals.delete(id);
     const members = new Set(this.device.members(this.group));
-    // пауза снимается, только когда применены все просроченные Remove, а не любой из них
+    // сначала ключи: если вывод не удастся, пауза останется
+    const recv: PeerKey[] = [];
+    for (const [device, set] of this.watched)
+      if (members.has(device)) for (const e of set) recv.push(this.peerKey(device, e));
+    const send = b64(this.mediaKey(this.name, this.own));
+    const removal = removed.length > 0;
+    this.merges.push({ epoch, at: performance.timeOrigin + performance.now(), own, removal });
+    this.emit("key", { t: "epoch", epoch, removal, encryptor: this.own, send, recv });
     for (const [device, timer] of this.removes)
-      if (!members.has(device)) {
+      if (removed.includes(device) || !members.has(device)) {
         clearTimeout(timer);
         this.removes.delete(device);
         this.overdue.delete(device);
       }
+    // пауза снимается после нового ключа и только когда применены все просроченные Remove
     if (this.paused && this.overdue.size === 0) {
       this.paused = false;
-      this.emit("key", { t: "pause", on: false });
+      this.emit("key", { t: "pause", on: false, epoch });
     }
-    const recv: PeerKey[] = [];
-    for (const [device, set] of this.watched)
-      if (members.has(device)) for (const e of set) recv.push(this.peerKey(device, e));
-    this.merges.push({ epoch, at: performance.timeOrigin + performance.now(), own, removal });
-    this.emit("key", {
-      t: "epoch",
-      epoch,
-      removal,
-      send: b64(this.mediaKey(this.name, this.own)),
-      recv,
-    });
   }
 
   private handle(m: FromDs): void {
@@ -215,7 +242,7 @@ export class CallAgent extends EventEmitter<{ key: [KeyEvent]; removed: [] }> {
         if (m.create) {
           this.device.createGroup(this.group, un64(m.externalSender));
           this.send({ t: "created", leaves: this.leaves() });
-          this.entered(0, false, true);
+          this.entered(0, [], true);
         }
         break;
       case "proposal":
@@ -254,9 +281,8 @@ export class CallAgent extends EventEmitter<{ key: [KeyEvent]; removed: [] }> {
         break;
       }
       case "accepted": {
-        const before = this.device.members(this.group);
         const epoch = this.device.mergePending(this.group);
-        this.entered(epoch, this.removed(before), true);
+        this.entered(epoch, this.device.lastRemoved(), true);
         this.send({ t: "leaves", epoch, leaves: this.leaves() });
         break;
       }
@@ -269,17 +295,17 @@ export class CallAgent extends EventEmitter<{ key: [KeyEvent]; removed: [] }> {
       case "commit": {
         if (!this.inGroup || m.epoch !== this.device.epoch(this.group) + 1) break;
         if (this.hasPending) this.device.clearPending(this.group);
-        const before = this.device.members(this.group);
         const epoch = this.device.receive(un64(m.msg));
-        if (epoch !== null) this.entered(epoch, this.removed(before), false);
+        if (epoch !== null) this.entered(epoch, this.device.lastRemoved(), false);
         break;
       }
       case "welcome":
-        this.entered(this.device.join(un64(m.msg)), false, false);
+        this.entered(this.device.join(un64(m.msg)), [], false);
         break;
       case "removed":
         this.inGroup = false;
         this.dropTimers();
+        this.emit("key", { t: "end" });
         this.emit("removed");
         break;
       case "pong":

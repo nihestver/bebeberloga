@@ -1,0 +1,35 @@
+{
+  "scenario": "failsafe",
+  "started": "2026-12-20T21:27:20.076Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "breakAt": 1,
+      "join": "Error: p1: ConnectionError: Client initiated disconnect",
+      "closed": true,
+      "why": ["1797802041010 e2ee: преобразование не встало: проверка failsafe"],
+      "framesSent": 0,
+      "sfuFrames": 0,
+      "sfuFramesOpened": {}
+    },
+    {
+      "breakAt": 2,
+      "join": "Error: p1: ConnectionError: Client initiated disconnect",
+      "closed": true,
+      "why": ["1797802046365 e2ee: преобразование не встало: проверка failsafe"],
+      "framesSent": 0,
+      "sfuFrames": 0,
+      "sfuFramesOpened": {}
+    },
+    {
+      "breakAt": 3,
+      "join": "Error: p1: ConnectionError: Client initiated disconnect",
+      "closed": true,
+      "why": ["1797802051712 e2ee: преобразование не встало: проверка failsafe"],
+      "framesSent": 0,
+      "sfuFrames": 0,
+      "sfuFramesOpened": {}
+    }
+  ]
+}

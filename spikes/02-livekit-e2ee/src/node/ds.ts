@@ -134,7 +134,8 @@ export class DeliveryService {
       sub: identity,
       nbf: now - 60,
       exp: now + 3600,
-      video: { roomJoin: true, room, canPublish: true, canSubscribe: true },
+      // каналы данных LiveKit в звонке не используются: часть служебных типов библиотека шлёт открыто
+      video: { roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: false },
     })}`;
     return `${body}.${createHmac("sha256", this.o.apiSecret).update(body).digest("base64url")}`;
   }

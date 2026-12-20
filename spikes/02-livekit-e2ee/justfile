@@ -59,6 +59,10 @@ manual: build
 smoke: build
     node dist/node/smoke.js
 
-# Сценарий замера: call, lag, overhead, leak, spoof, backup, quality, loss, enter, agents, jitter, soak, churn
+# Сценарий замера: call, lag, overhead, leak, spoof, backup, quality, loss, enter, agents, jitter, soak, churn, steady
 run scenario: build
     node dist/node/run.js {{ scenario }}
+
+# 12 часов кадров через worker в сжатом времени (около 5 минут); итог — results/frames.json
+frames:
+    node --expose-gc test/long-frames.mts
