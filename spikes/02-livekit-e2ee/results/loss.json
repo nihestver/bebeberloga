@@ -1,0 +1,132 @@
+{
+  "scenario": "loss",
+  "started": "2026-12-20T13:06:03.386Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "mode": "off",
+      "undeclared": false,
+      "lossPercent": 5,
+      "codec": ["audio/opus", "video/VP8"],
+      "video": {
+        "packets": 3919,
+        "lost": 201,
+        "nack": 271,
+        "rtx": 144,
+        "pli": 0,
+        "freezes": 8,
+        "fps": 23
+      },
+      "audio": {
+        "packets": 950,
+        "lost": 50,
+        "fec": 0,
+        "concealedPercent": 0
+      },
+      "concealments": 0,
+      "concealedMaxMs": 0,
+      "keyFrameRequests": 0,
+      "gaps": 0,
+      "gapMaxMs": 0,
+      "stalls": 13,
+      "stallMaxMs": 367,
+      "held": 0,
+      "heldMaxMs": 0,
+      "dropped": 0
+    },
+    {
+      "mode": "own",
+      "undeclared": false,
+      "lossPercent": 5,
+      "codec": ["audio/opus", "video/VP8"],
+      "video": {
+        "packets": 3884,
+        "lost": 196,
+        "nack": 199,
+        "rtx": 206,
+        "pli": 0,
+        "freezes": 1,
+        "fps": 29
+      },
+      "audio": {
+        "packets": 1000,
+        "lost": 0,
+        "fec": 0,
+        "concealedPercent": 0.36
+      },
+      "concealments": 3,
+      "concealedMaxMs": 71,
+      "keyFrameRequests": 0,
+      "gaps": 0,
+      "gapMaxMs": 0,
+      "stalls": 2,
+      "stallMaxMs": 250,
+      "held": 0,
+      "heldMaxMs": 0,
+      "dropped": 0
+    },
+    {
+      "mode": "own",
+      "undeclared": true,
+      "lossPercent": 5,
+      "codec": ["audio/opus", "video/VP8"],
+      "video": {
+        "packets": 3966,
+        "lost": 182,
+        "nack": 189,
+        "rtx": 186,
+        "pli": 0,
+        "freezes": 1,
+        "fps": 28
+      },
+      "audio": {
+        "packets": 946,
+        "lost": 54,
+        "fec": 0,
+        "concealedPercent": 0.55
+      },
+      "concealments": 6,
+      "concealedMaxMs": 111,
+      "keyFrameRequests": 0,
+      "gaps": 0,
+      "gapMaxMs": 0,
+      "stalls": 8,
+      "stallMaxMs": 250,
+      "held": 0,
+      "heldMaxMs": 0,
+      "dropped": 0
+    },
+    {
+      "mode": "lk",
+      "undeclared": false,
+      "lossPercent": 5,
+      "codec": ["audio/opus", "video/VP8"],
+      "video": {
+        "packets": 3295,
+        "lost": 174,
+        "nack": 170,
+        "rtx": 169,
+        "pli": 0,
+        "freezes": 0,
+        "fps": 28
+      },
+      "audio": {
+        "packets": 1001,
+        "lost": 0,
+        "fec": 0,
+        "concealedPercent": 0.61
+      },
+      "concealments": 7,
+      "concealedMaxMs": 122,
+      "keyFrameRequests": 0,
+      "gaps": 0,
+      "gapMaxMs": 0,
+      "stalls": 2,
+      "stallMaxMs": 167,
+      "held": 0,
+      "heldMaxMs": 0,
+      "dropped": 0
+    }
+  ]
+}

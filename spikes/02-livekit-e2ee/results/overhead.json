@@ -1,0 +1,88 @@
+{
+  "scenario": "overhead",
+  "started": "2026-12-20T14:34:46.388Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "variant": "off",
+      "frames": 6099,
+      "latencyP50": 57.53,
+      "latencyP95": 82.77,
+      "medianByRound": [59.1, 54.5, 58.16, 56.98, 57.83],
+      "cpuPercentPerPeerP50": 28.42,
+      "cpuByPeer": [
+        26.8, 27.4, 26.9, 27.9, 28.3, 27.8, 28.4, 28.7, 27.9, 29.4, 29.5, 29.4, 29, 30, 29.3
+      ],
+      "encryptP50us": null,
+      "encryptP99us": null,
+      "decryptP50us": null,
+      "decryptP99us": null,
+      "jitterBufferMs": 8.75
+    },
+    {
+      "variant": "own",
+      "frames": 6080,
+      "latencyP50": 57.67,
+      "latencyP95": 84.39,
+      "medianByRound": [58.42, 54.96, 57.23, 61.04, 55.31],
+      "cpuPercentPerPeerP50": 30.78,
+      "cpuByPeer": [
+        30.5, 30.9, 30.8, 29.2, 29.5, 29.1, 31.6, 31.7, 31.5, 31.5, 32, 31.7, 29.2, 29.1, 29.2
+      ],
+      "encryptP50us": 35,
+      "encryptP99us": 90,
+      "decryptP50us": 15,
+      "decryptP99us": 75,
+      "jitterBufferMs": 9.67
+    },
+    {
+      "variant": "own-streams",
+      "frames": 6250,
+      "latencyP50": 60.46,
+      "latencyP95": 84.5,
+      "medianByRound": [61.2, 67.35, 57.69, 60.43, 56.46],
+      "cpuPercentPerPeerP50": 30.27,
+      "cpuByPeer": [
+        30.5, 31, 30.8, 32.9, 32.6, 32.6, 29.8, 29.8, 29.6, 30.3, 30.6, 30.2, 28.9, 29.3, 29
+      ],
+      "encryptP50us": 35,
+      "encryptP99us": 100,
+      "decryptP50us": 15,
+      "decryptP99us": 65,
+      "jitterBufferMs": 9.94
+    },
+    {
+      "variant": "own-256",
+      "frames": 6151,
+      "latencyP50": 60.93,
+      "latencyP95": 85.1,
+      "medianByRound": [58.3, 61.96, 65.64, 56.8, 59.99],
+      "cpuPercentPerPeerP50": 30.32,
+      "cpuByPeer": [
+        29.8, 30.3, 30.3, 30.7, 30.8, 30, 30.3, 31.3, 30.9, 29.7, 30.1, 29.5, 31.4, 31.5, 30.9
+      ],
+      "encryptP50us": 35,
+      "encryptP99us": 110,
+      "decryptP50us": 15,
+      "decryptP99us": 80,
+      "jitterBufferMs": 9.97
+    },
+    {
+      "variant": "lk",
+      "frames": 6128,
+      "latencyP50": 58.2,
+      "latencyP95": 82.76,
+      "medianByRound": [54.59, 55.47, 57.87, 59.43, 62.02],
+      "cpuPercentPerPeerP50": 30.33,
+      "cpuByPeer": [
+        29.7, 30.2, 29.5, 30.3, 30.4, 29.7, 30.6, 31, 30.6, 29.4, 30, 29.8, 32.6, 32.2, 32.4
+      ],
+      "encryptP50us": null,
+      "encryptP99us": null,
+      "decryptP50us": null,
+      "decryptP99us": null,
+      "jitterBufferMs": 9.72
+    }
+  ]
+}

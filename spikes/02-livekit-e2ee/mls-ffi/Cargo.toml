@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Bebeberloga contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# Спайк S2: отдельный workspace; mls-core берётся из спайка S1 без изменений.
+[workspace]
+
+[package]
+name = "s2-mls-ffi"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.91"
+license = "Apache-2.0"
+publish = false
+description = "Спайк S2: Node-API обвязка группы звонка (устройство и external sender) над s1-mls-core"
+
+[lib]
+name = "s2_mls_ffi"
+crate-type = ["cdylib"]
+
+[dependencies]
+s1-mls-core = { path = "../../01-openmls-ffi/mls-core" }
+openmls = { version = "=0.9.2", default-features = false }
+napi = "=3.16.1"
+napi-derive = "=3.7.0"
+
+[build-dependencies]
+napi-build = "=2.6.0"
+
+[profile.release]
+debug = 1

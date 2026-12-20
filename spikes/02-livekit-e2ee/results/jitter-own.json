@@ -1,0 +1,60 @@
+{
+  "scenario": "jitter",
+  "started": "2026-12-20T16:21:12.057Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "mode": "own",
+      "loss": "5",
+      "singlePc": true,
+      "round": 1,
+      "frames": 180,
+      "nackTotal": 17,
+      "videoLatencyP50": 175.32,
+      "videoLatencyP95": 179.79,
+      "jitterBufferMs": 66,
+      "jitterBufferTargetMs": 76,
+      "rttMs": [72]
+    },
+    {
+      "mode": "own",
+      "loss": "5",
+      "singlePc": false,
+      "round": 1,
+      "frames": 180,
+      "nackTotal": 14,
+      "videoLatencyP50": 111.47,
+      "videoLatencyP95": 119.22,
+      "jitterBufferMs": 12,
+      "jitterBufferTargetMs": 11,
+      "rttMs": [72, 71]
+    },
+    {
+      "mode": "own",
+      "loss": "5",
+      "singlePc": false,
+      "round": 2,
+      "frames": 180,
+      "nackTotal": 17,
+      "videoLatencyP50": 112.73,
+      "videoLatencyP95": 120.48,
+      "jitterBufferMs": 15,
+      "jitterBufferTargetMs": 11,
+      "rttMs": [72, 76]
+    },
+    {
+      "mode": "own",
+      "loss": "5",
+      "singlePc": true,
+      "round": 2,
+      "frames": 180,
+      "nackTotal": 17,
+      "videoLatencyP50": 174.92,
+      "videoLatencyP95": 182.67,
+      "jitterBufferMs": 67,
+      "jitterBufferTargetMs": 77,
+      "rttMs": [71]
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "scenario": "agents",
+  "started": "2026-12-20T14:25:35.591Z",
+  "os": "darwin 25.4.0",
+  "cpu": "Apple M4 Pro",
+  "rows": [
+    {
+      "what": "сбой коммитера",
+      "rttMs": 20,
+      "silent": 0,
+      "removeAppliedMs": 57,
+      "pauses": 0
+    },
+    {
+      "what": "сбой коммитера",
+      "rttMs": 20,
+      "silent": 1,
+      "removeAppliedMs": 60,
+      "pauses": 0
+    },
+    {
+      "what": "сбой коммитера",
+      "rttMs": 20,
+      "silent": 2,
+      "removeAppliedMs": 1056,
+      "pauses": 0
+    },
+    {
+      "what": "сбой коммитера",
+      "rttMs": 100,
+      "silent": 0,
+      "removeAppliedMs": 212,
+      "pauses": 0
+    },
+    {
+      "what": "сбой коммитера",
+      "rttMs": 100,
+      "silent": 1,
+      "removeAppliedMs": 222,
+      "pauses": 0
+    },
+    {
+      "what": "сбой коммитера",
+      "rttMs": 100,
+      "silent": 2,
+      "removeAppliedMs": 1222,
+      "pauses": 0
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 4,
+      "gapMs": 0,
+      "commits": 2,
+      "perSecond": 110,
+      "epochsPer500ms": 2,
+      "erasedEarly": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      }
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 4,
+      "gapMs": 10,
+      "commits": 33,
+      "perSecond": 74,
+      "epochsPer500ms": 33,
+      "erasedEarly": {
+        "ring16": 17,
+        "ring16With50ms": 0,
+        "ring32": 1,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 25,
+        "ring16With50ms": 1,
+        "ring32": 8,
+        "ring64": 0
+      }
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 4,
+      "gapMs": 30,
+      "commits": 35,
+      "perSecond": 32,
+      "epochsPer500ms": 16,
+      "erasedEarly": {
+        "ring16": 19,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 27,
+        "ring16With50ms": 1,
+        "ring32": 0,
+        "ring64": 0
+      }
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 20,
+      "gapMs": 0,
+      "commits": 2,
+      "perSecond": 70,
+      "epochsPer500ms": 2,
+      "erasedEarly": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      }
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 20,
+      "gapMs": 10,
+      "commits": 18,
+      "perSecond": 41,
+      "epochsPer500ms": 18,
+      "erasedEarly": {
+        "ring16": 2,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 10,
+        "ring16With50ms": 1,
+        "ring32": 0,
+        "ring64": 0
+      }
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 20,
+      "gapMs": 30,
+      "commits": 35,
+      "perSecond": 31,
+      "epochsPer500ms": 17,
+      "erasedEarly": {
+        "ring16": 15,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 20,
+        "ring16With50ms": 1,
+        "ring32": 0,
+        "ring64": 0
+      }
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 100,
+      "gapMs": 0,
+      "commits": 2,
+      "perSecond": 18,
+      "epochsPer500ms": 2,
+      "erasedEarly": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      }
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 100,
+      "gapMs": 10,
+      "commits": 5,
+      "perSecond": 12,
+      "epochsPer500ms": 5,
+      "erasedEarly": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      }
+    },
+    {
+      "what": "массовый выход 35 из 40",
+      "rttMs": 100,
+      "gapMs": 30,
+      "commits": 12,
+      "perSecond": 10,
+      "epochsPer500ms": 5,
+      "erasedEarly": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      },
+      "erasedEarlyAfterJoins": {
+        "ring16": 0,
+        "ring16With50ms": 0,
+        "ring32": 0,
+        "ring64": 0
+      }
+    }
+  ]
+}
