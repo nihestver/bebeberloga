@@ -83,7 +83,7 @@ services:
 
   valkey:
     <<: *defaults
-    image: valkey/valkey:8.1.12-alpine
+    image: valkey/valkey:8.1.13-alpine
     command:
       - valkey-server
       - --requirepass
@@ -107,7 +107,7 @@ services:
 
   nats:
     <<: *defaults
-    image: nats:2.15.3-alpine
+    image: nats:2.15.4-alpine
     # JetStream с хранением на томе; порт 8222 — мониторинг, нужен только healthcheck-у.
     command:
       - nats-server
