@@ -37,6 +37,7 @@
 | `go.opentelemetry.io/otel`, `otel/sdk`, `otel/exporters/otlp/otlptrace/otlptracehttp`, `contrib/instrumentation/net/http/otelhttp` | Apache-2.0 | трассировка (ADR-0002) |
 | `google.golang.org/protobuf` | BSD-3-Clause | рантайм Protobuf, protojson (ADR-0017) |
 | `github.com/oapi-codegen/oapi-codegen/v2` (только `tool`, в бинарник не входит) | Apache-2.0 | генерация обработчиков (ADR-0017) |
+| `github.com/oapi-codegen/runtime` (с ней `github.com/apapsch/go-jsonmerge/v2`, MIT) | Apache-2.0 | её импортирует код, созданный `oapi-codegen` с версии 2.9; наши обработчики пишут тело сами, через `WriteProto` |
 | `github.com/testcontainers/testcontainers-go` + `modules/{postgres,valkey,nats}` | MIT | интеграционные тесты (CLAUDE.md) |
 
 Все лицензии из списка разрешённых `LICENSING.md`; `just lint-licenses` запускает `go-licenses check --allowed_licenses=…` строго по этому списку (транзитивно есть одна MPL-2.0 — `pgregory.net/rapid` из testcontainers, разрешена). В CI рецепт пока не вызывается — см. «Дальше».

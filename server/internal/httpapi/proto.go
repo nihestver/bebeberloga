@@ -5,8 +5,9 @@
 // сгенерированного интерфейса api.StrictServerInterface (gen/api, из docs/protocol/openapi.yaml).
 //
 // Тела ответов — protojson по ADR-0017 п. 3 (UseProtoNames, EmitDefaultValues). Сгенерированные
-// типы ответов oapi-codegen кодируют encoding/json, поэтому обработчики возвращают собственные
-// типы, реализующие интерфейсы `*ResponseObject`, и пишут тело через WriteProto.
+// типы ответов oapi-codegen кодируют encoding/json (через oapi-codegen/runtime), поэтому
+// обработчики возвращают собственные типы, реализующие интерфейсы `*ResponseObject`, и пишут
+// тело через WriteProto.
 package httpapi
 
 import (
