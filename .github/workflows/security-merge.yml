@@ -1,0 +1,70 @@
+name: security-merge
+
+# Автослияние PR Dependabot, которые закрывают уязвимость уровня high или critical в server/ или clients/web/.
+# Правила проверяет tools/github/security-merge.mjs; настройка GitHub App и порядок работы —
+# docs/dev/WORKFLOW.md, «Автослияние исправлений уязвимостей». Пока App не настроен, прогон пропускается.
+#
+# Запуск по расписанию, а не по событию PR: исправление ждёт несколько дней после выхода, и к этому
+# времени событий у PR уже нет. Код берётся только из main, код самой PR здесь не выполняется.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Только показать решения, ничего не вливать"
+        type: boolean
+        default: true
+
+concurrency: security-merge
+
+permissions: {}
+
+jobs:
+  merge:
+    # В форках расписание не нужно; ручной запуск — только с main.
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: dependabot-merge
+    permissions:
+      contents: read
+    steps:
+      - name: check prerequisites
+        id: pre
+        env:
+          CLIENT_ID: ${{ vars.SECURITY_MERGE_CLIENT_ID }}
+          PRIVATE_KEY: ${{ secrets.SECURITY_MERGE_PRIVATE_KEY }}
+        run: |
+          if [ -n "$CLIENT_ID" ] && [ -n "$PRIVATE_KEY" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub App не настроен (docs/dev/WORKFLOW.md) — автослияние пропущено"
+          fi
+
+      - if: steps.pre.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Токен App, а не GITHUB_TOKEN: App внесён в обход правила об approve, и push в main от его имени
+      # запускает ci и выкатку тест-стенда.
+      - if: steps.pre.outputs.ready == 'true'
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.SECURITY_MERGE_CLIENT_ID }}
+          private-key: ${{ secrets.SECURITY_MERGE_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
+          permission-checks: read
+          permission-vulnerability-alerts: read
+
+      - if: steps.pre.outputs.ready == 'true'
+        name: merge security updates
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          MODE: ${{ (github.event_name == 'schedule' || !inputs.dry_run) && '--merge' || '' }}
+        run: node tools/github/security-merge.mjs $MODE

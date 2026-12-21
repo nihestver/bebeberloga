@@ -198,9 +198,10 @@ Postgres, Valkey и NATS наружу не публикуются ни в одн
 
 ## CI/CD (GitHub Actions)
 
-- [`ci.yml`](../../.github/workflows/ci.yml) — на каждый PR, push в `main` и вручную (`workflow_dispatch`): `cleanroom` (фильтр, `reuse lint`, реестр ассетов `ATTRIBUTION.md`, shellcheck), `docs` (внутренние ссылки в markdown), `go`, `rust` (три ОС), `web`, `proto`, `deploy` (образ сервера и Compose-стек: сборка, запуск, smoke-тесты), `windows` (рецепты `just`, которые проходят на Windows без Docker) — по затронутым каталогам. Новый push в ветку PR отменяет её прошлый прогон; прогоны `main` не отменяются, чтобы `deploy-test.yml` получил результат каждого коммита.
+- [`ci.yml`](../../.github/workflows/ci.yml) — на каждый PR, push в `main` и вручную (`workflow_dispatch`): `cleanroom` (фильтр, `reuse lint`, реестр ассетов `ATTRIBUTION.md`, shellcheck), `docs` (внутренние ссылки в markdown, контракт REST, тесты правил автослияния), `go`, `rust` (три ОС), `web`, `proto`, `deploy` (образ сервера и Compose-стек: сборка, запуск, smoke-тесты), `windows` (рецепты `just`, которые проходят на Windows без Docker) — по затронутым каталогам. Новый push в ветку PR отменяет её прошлый прогон; прогоны `main` не отменяются, чтобы `deploy-test.yml` получил результат каждого коммита.
 - [`deploy-test.yml`](../../.github/workflows/deploy-test.yml) — после зелёного CI от push в `main` этого репозитория: образ сервера (amd64, arm64) в GHCR → выкатка на тест-сервер того коммита, который проверил CI, → smoke-тесты и сверка версии. Выкатывается только текущая вершина `main`; без секретов environment `test` прогон пропускается.
 - [`dependabot.yml`](../../.github/dependabot.yml) — раз в неделю одна сводная PR на экосистему с сообщением `ci(deps): …` / `chore(deps): …`. Сейчас GitHub Actions, образы в `deploy/compose/` (версии закреплены, мажорные обновления PostgreSQL и Valkey отключены), Go-модуль `server/` и npm в `clients/web/`; блок `cargo` раскомментируется вместе с B3. Уведомления об уязвимостях (Dependabot alerts) включены в настройках репозитория: Security → Dependabot. В Dependabot-коммитах нет `Signed-off-by`: DCO проверяет только локальный lefthook.
+- [`security-merge.yml`](../../.github/workflows/security-merge.yml) — раз в шесть часов вливает PR Dependabot, закрывающий уязвимость High или Critical; раздел [ниже](#автослияние-исправлений-уязвимостей).
 - `release.yml` — на тег `v*` (B17 часть 2). Практики, которые туда закладываются: один источник версии; черновик GitHub Release с `SHA256SUMS`, SBOM и подписями cosign, который человек проверяет и публикует сам; секреты подписи — в environment `release`, доступном только тегам `v*`; без секретов сборка проходит неподписанной с предупреждением, чтобы собирались и форки.
 - Claude в PR (по желанию): `/install-github-app` в Claude Code, токен подписки — секрет `CLAUDE_CODE_OAUTH_TOKEN`; ограничь `--max-turns 15` и `timeout-minutes: 20`.
 - [`codeql.yml`](../../.github/workflows/codeql.yml) — статический анализ кода CodeQL (Go-сервер, TS-клиент, сами workflow) на каждый PR, push в `main` и раз в неделю. Отложен до B04: пока нет `server/internal/identity`, прогон состоит из одной проверки `gate` и ничего не анализирует; PR, который добавит этот каталог, включит анализ сам. В обязательные проверки не входит и merge не блокирует; находки — Security → Code scanning. `spikes/` и сгенерированный код исключены.
@@ -214,14 +215,40 @@ Postgres, Valkey и NATS наружу не публикуются ни в одн
 | Ruleset | Цель | Правила | Обход |
 |---|---|---|---|
 | `main: история и CI` | `main` | Запрет удаления и force push, линейная история, обязательная проверка `ci-ok` (она ждёт все остальные jobs и считает пропущенные по фильтру путей успешными) | Нет ни у кого |
-| `main: approve владельца` | `main` | Только через PR; один approve от владельца кода (`CODEOWNERS`); новые коммиты сбрасывают approve; approve последнего push; все обсуждения закрыты | Repository admin, только для PR |
+| `main: approve владельца` | `main` | Только через PR; один approve от владельца кода (`CODEOWNERS`); новые коммиты сбрасывают approve; approve последнего push; все обсуждения закрыты | Repository admin и GitHub App автослияния, только для PR |
 | `теги v*: создание` | теги `v*` | Создаёт тег только тот, у кого есть обход | Repository admin |
 | `теги v*: неизменяемость` | теги `v*` | Запрет переноса и удаления | Нет ни у кого |
 
-- Автор не может одобрить собственный PR, поэтому владелец вливает свои PR через обход. Красный `ci-ok` обход не снимает. PR остальных авторов, включая Dependabot, ждут approve владельца.
+- Автор не может одобрить собственный PR, поэтому владелец вливает свои PR через обход. Красный `ci-ok` обход не снимает. PR остальных авторов ждут approve владельца; исключение — исправления уязвимостей от Dependabot, раздел ниже.
 - Способ слияния один — squash (Settings → General).
 - Аварийный случай (GitHub Actions недоступен, а влить нужно): владелец на время переводит ruleset в Disabled и возвращает Active.
 - Claude Code действует от имени владельца — и локально (его ключи), и в облачных сессиях (приложение Claude работает под его учётной записью). GitHub не отличает его от админа, и обход доступен и ему. Поэтому merge и push в `main` запрещены агенту в `.claude/settings.json`. Это ограждение, а не изоляция: правило ловит обычную форму команды. Менять rulesets облачная сессия не может: у приложения нет права администрирования.
+
+### Автослияние исправлений уязвимостей
+
+[`security-merge.yml`](../../.github/workflows/security-merge.yml) вливает PR Dependabot без владельца, если выполнено всё сразу:
+
+- PR и единственный коммит в ней — от Dependabot, подпись коммита проверена GitHub;
+- PR закрывает открытое уведомление уровня High или Critical для того же пакета;
+- изменены только `server/go.mod`, `server/go.sum` или `clients/web/package.json`, `clients/web/pnpm-lock.yaml`;
+- обновляется одна зависимость, без смены мажорной версии;
+- с выхода версии и с открытия PR прошло не меньше трёх дней: вредоносную версию обычно успевают найти и отозвать;
+- Dependabot не сообщил о новом издателе пакета или о новом скрипте установки;
+- `ci-ok` зелёный, конфликта с `main` нет.
+
+Всё остальное ждёт владельца: `spikes/`, workflow, образы Compose, сводные PR, мажорные обновления. За один запуск вливается одна PR: следующая подождёт шесть часов. После слияния `ci` проверяет `main`, и тест-стенд обновляется как обычно.
+
+- Посмотреть решения, ничего не вливая: `node tools/github/security-merge.mjs` (нужен вход в `gh`) или Actions → security-merge → Run workflow с включённым `dry_run`. Причины отказа — в сводке прогона.
+- Придержать одну PR: перевести её в черновик. Остановить автослияние: Actions → security-merge → Disable workflow.
+- Правила — в [`security-merge.mjs`](../../tools/github/security-merge.mjs), тесты — `just test-github`.
+
+Настраивает владелец, один раз. Пока App не настроен, прогоны пропускаются.
+
+1. Settings профиля → Developer settings → GitHub Apps → New GitHub App. Webhook выключить; Repository permissions: Contents — read and write (без него нельзя влить PR); Pull requests, Checks и Dependabot alerts — read-only; установка — Only on this account. Права Workflows не давать: без него App не может менять файлы в `.github/workflows/`.
+2. Там же: Generate a private key, затем Install App → только репозиторий `bebeberloga`.
+3. Settings репозитория → Environments → New environment `dependabot-merge`; Deployment branches — только `main`. В нём переменная `SECURITY_MERGE_CLIENT_ID` (Client ID из настроек App) и секрет `SECURITY_MERGE_PRIVATE_KEY` (содержимое файла `.pem`). После этого файл с ключом удалить.
+4. Settings → Rules → Rulesets → `main: approve владельца` → Bypass list → добавить App с режимом «For pull requests only». В `main: история и CI` App не добавлять: тогда красный `ci-ok` он не обойдёт.
+5. Actions → security-merge → Run workflow с `dry_run`: в сводке — решение по каждой PR.
 
 ### Настройки репозитория вне файлов
 
@@ -235,6 +262,7 @@ Postgres, Valkey и NATS наружу не публикуются ни в одн
 | Settings → Actions → General | Fork pull request workflows: Require approval for all external contributors | Workflow из чужого форка ждёт кнопки владельца |
 | Settings → Actions → General | Workflow permissions: read; «Allow GitHub Actions to create and approve pull requests» выключено | Токен workflow не пишет в репозиторий и не одобряет PR |
 | Settings → Environments → `test` | Deployment branches: только `main`; секреты выкатки — на уровне environment | Секреты стенда недоступны другим веткам |
+| Settings → Environments → `dependabot-merge` | Deployment branches: только `main`; ключ GitHub App автослияния | Ключ, которым можно влить PR без approve, недоступен другим веткам |
 | Settings → Advanced Security | Private vulnerability reporting, Dependency graph, Dependabot alerts, Malware alerts, Secret scanning с push protection — включены | Уведомления об уязвимых и вредоносных зависимостях, секреты не попадают в push |
 | Settings → Advanced Security → Dependabot rules | Правило «spikes: одноразовый код, зависимости не обновляются»: бессрочно закрывает уведомления по пяти файлам зависимостей в `spikes/`. К уведомлениям, открытым до создания правила, GitHub его не применил — 79 штук закрыты вручную 13.11.2026 с причиной «Risk is tolerable» | Спайки не обновляются; их уведомления не заслоняют настоящие |
 | Settings → Advanced Security | Dependabot security updates — включены; Grouped security updates — выключены | Исправление уязвимости, в том числе в косвенной зависимости, приходит готовой PR. Если по `spikes/` появится открытое уведомление, Dependabot откроет PR и на него: уведомление закрыть, PR закрыть |
