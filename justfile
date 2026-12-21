@@ -123,7 +123,7 @@ test-web:
 # init-env.sh: пароли вписаны и случайны, файл закрыт от чужих, существующий .env не перезаписывается,
 # а docker-compose.yml собирается с одним лишь созданным .env (в .env.example есть все обязательные переменные)
 # На Windows права файла не проверяются: bash из Git for Windows не отражает chmod; на macOS и Linux проверка обязательна.
-# тесты init-env.sh и сборки Compose с созданным .env
+# тесты init-env.sh, сборки Compose с созданным .env и повторов скачивания образов
 [group('проверки')]
 [script("bash")]
 test-deploy:
@@ -150,6 +150,7 @@ test-deploy:
     else
       echo "skip: docker compose не установлен — сборка конфигурации с созданным .env не проверена; в CI проверяется"
     fi
+    tools/deploy/pull-retry.test.sh
     echo "init-env: ok"
 
 # --- локальная среда --------------------------------------------------------
@@ -253,12 +254,14 @@ openapi:
 # дерева; .env на сервере не трогается. Тот же рецепт вызывает deploy-test.yml (с ревизией коммита).
 # Caddyfile смонтирован в контейнер файлом: Compose не замечает, что он изменился, и контейнер видит
 # старый. Поэтому после up файл в контейнере сверяется с файлом на диске, и caddy пересоздаётся при различии.
+# Образы скачиваются с повторами (tools/deploy/pull-retry.sh): связь сервера с GHCR иногда рвётся.
 # выкатить тест-стенд: файлы Compose из ревизии git и свежий образ сервера из GHCR
 [group('тест-стенд')]
 deploy-test ref="origin/main":
     @if [ {{quote(ref)}} = origin/main ]; then git fetch -q origin main; fi
     git archive {{quote(ref)}} deploy/compose/docker-compose.yml deploy/compose/Caddyfile | ssh bb-test 'tar -x -C ~/bebeberloga --strip-components=2 -f -'
-    ssh bb-test 'cd ~/bebeberloga && docker compose pull && docker compose up -d --remove-orphans --wait && { [ "$(docker compose exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cksum)" = "$(cksum < Caddyfile)" ] || docker compose up -d --no-deps --force-recreate --wait caddy; } && docker compose ps'
+    ssh bb-test 'cd ~/bebeberloga && bash -s' < tools/deploy/pull-retry.sh
+    ssh bb-test 'cd ~/bebeberloga && docker compose up -d --remove-orphans --wait && { [ "$(docker compose exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cksum)" = "$(cksum < Caddyfile)" ] || docker compose up -d --no-deps --force-recreate --wait caddy; } && docker compose ps'
 
 # smoke-тесты REST; повторы — на время, пока сервер и Caddy поднимаются после выкатки
 [group('тест-стенд')]

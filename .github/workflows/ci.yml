@@ -55,6 +55,7 @@ jobs:
             deploy:
               - 'server/**'
               - 'deploy/**'
+              - 'tools/deploy/**'
               - 'tools/api/smoke/**'
               - 'justfile'
               - 'mise.toml'
@@ -202,7 +203,7 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       # shellcheck есть в образе ubuntu-latest; если его не окажется, шаг упадёт, а не пропустится
       - name: shellcheck
-        run: shellcheck -S warning deploy/compose/*.sh
+        run: shellcheck -S warning deploy/compose/*.sh tools/deploy/*.sh
       - run: just lint-deploy test-deploy
       - run: just compose-smoke
 

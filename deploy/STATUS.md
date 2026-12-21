@@ -33,6 +33,7 @@
   - Выкатка коммита, который проверил `ci` (`head_sha`), рецептом `just deploy-test`; затем smoke-тесты и сверка версии на стенде с собранной.
   - Запуск только для зелёного `ci` от `push` в `main` этого репозитория (`event`, `head_branch`, `head_repository.full_name`); ручной — только с `main`.
   - Выкатывается только текущая вершина `main`: прогон более старого коммита пропускается, чтобы стенд не откатился назад.
+  - Образы на сервере скачивает `tools/deploy/pull-retry.sh`: до 5 попыток по 300 с, зависшая обрывается (2026-12-20 четыре выкатки не прошли из-за обрывов, DNS и зависания). Тест — `just test-deploy`.
   - `concurrency: deploy-test` — выкатки идут по одной и не отменяют друг друга.
 - **`justfile`.** Новые рецепты `image`, `lint-deploy` (в `lint`), `test-deploy` (в `test`), `compose-smoke`, `build-cross`. `deploy-test` копирует `docker-compose.yml` и `Caddyfile` из git-ревизии; `remote-up` создаёт `.env` и ждёт готовности; оба пересоздают `caddy`, если `Caddyfile` изменился. `dev-up` и `dev-server` работают с `deploy/compose/.env`; `smoke-test` повторяет запрос, пока стенд поднимается; `remote-check` показывает версии Docker, Compose и buildx.
 - **Прочее.** `hurl` в `mise.toml`; блок `docker-compose` в Dependabot; [ADR-0022](../docs/adr/0022-s3-storage-garage.md) (Garage вместо MinIO); `deploy/README.md`; правки `docs/dev/WORKFLOW.md`.
