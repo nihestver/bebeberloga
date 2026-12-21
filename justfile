@@ -27,7 +27,7 @@ lint: cleanroom openapi lint-sh lint-go lint-rust lint-web lint-proto lint-deplo
 
 # все тесты: Go, Rust, web, развёртывание
 [group('проверки')]
-test: test-go test-rust test-web test-deploy
+test: test-go test-rust test-web test-deploy test-github
 
 # clean-room фильтр (запретный список) и его тесты, лицензионные заголовки REUSE и реестр ассетов по всему репозиторию
 [group('проверки')]
@@ -152,6 +152,11 @@ test-deploy:
     fi
     tools/deploy/pull-retry.test.sh
     echo "init-env: ok"
+
+# правила автослияния исправлений уязвимостей (tools/github/); сеть и доступ к GitHub не нужны
+[group('проверки')]
+test-github:
+    node --test tools/github/security-merge.test.mjs
 
 # --- локальная среда --------------------------------------------------------
 
