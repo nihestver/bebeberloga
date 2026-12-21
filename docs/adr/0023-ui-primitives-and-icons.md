@@ -72,12 +72,12 @@ ADR-0013 п. 8 («звуки, встроенные аватары и иконк�
 | `qr` | 0.7.2 | MIT OR Apache-2.0 | Кодирование QR-кода (`QRCode`) и чтение с камеры (`QRScanner`); без зависимостей |
 | `vite` 8.3.6, `@vitejs/plugin-react` 6.2.1 | — | MIT | Сборка (ARCHITECTURE §6.1) |
 | `typescript` 6.0.3 | — | Apache-2.0 | Проверка типов. Не 7.x: `typescript-eslint` 8.72 поддерживает TypeScript ниже 6.1 |
-| `eslint` 10.14.0, `@eslint/js` 10.0.1, `typescript-eslint` 8.72.1, `eslint-plugin-react-hooks` 7.1.1, `eslint-plugin-jsx-a11y` 6.10.2, `eslint-plugin-storybook` 10.6.6, `globals` 17.14.0 | — | MIT | Линтер. ESLint 9 снят с поддержки; `jsx-a11y` 6.10.2 заявляет ESLint до 9, с 10 работает (предупреждение pnpm о peer-зависимости) |
+| `eslint` 10.14.0, `@eslint/js` 10.0.1, `typescript-eslint` 8.72.1, `eslint-plugin-react-hooks` 7.1.1, `eslint-plugin-jsx-a11y` 6.10.2, `eslint-plugin-storybook` 11.0.7, `globals` 17.14.0 | — | MIT | Линтер. ESLint 9 снят с поддержки; `jsx-a11y` 6.10.2 заявляет ESLint до 9, с 10 работает (предупреждение pnpm о peer-зависимости) |
 | `prettier` 3.9.10 | — | MIT | Форматирование |
 | `vitest` 5.1.0, `jsdom` 31.0.0, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `@testing-library/user-event` 14.6.8, `@testing-library/jest-dom` 7.0.1 | — | MIT | Тесты |
 | `axe-core` 4.14.0 | — | MPL-2.0 | Проверка доступности историй в тестах (тот же движок, что у `addon-a11y`) |
 | `jsqr` 1.4.0 | — | Apache-2.0 | Только тест: независимое декодирование отрисованного QR-кода |
-| `storybook`, `@storybook/react-vite`, `@storybook/addon-a11y` 10.6.6 | — | MIT | Каталог компонентов |
+| `storybook`, `@storybook/react-vite`, `@storybook/addon-a11y` 11.0.7 | — | MIT | Каталог компонентов |
 | `style-dictionary` 5.8.0 | — | Apache-2.0 | Сборка токенов (ARCHITECTURE §6.4) |
 | `@types/react`, `@types/react-dom` 19.3.0, `@types/node` 22.20.5 | — | MIT | Типы |
 

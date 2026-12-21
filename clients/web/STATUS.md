@@ -6,7 +6,7 @@
 ## Сделано (2026-11-07)
 
 - Каркас `clients/web`: Vite 8, React 19, TypeScript 6.0, ESLint 10 (strict type-checked, jsx-a11y),
-  Prettier, Vitest 5 + Testing Library + jsdom, Storybook 10 с `addon-a11y`. Рецепты: `just storybook`,
+  Prettier, Vitest 5 + Testing Library + jsdom, Storybook 11 с `addon-a11y`. Рецепты: `just storybook`,
   `just lint-web`, `just test-web`, `just gen` (токены), `just lint-licenses` (лицензии дерева npm).
 - Токены: `design/tokens/*.json` (Style Dictionary 5, DTCG) → `src/ui/tokens.css` и `tokens.ts`;
   производные цвета COMPONENTS §1 считаются при сборке; светлая тема заложена пустой; при
