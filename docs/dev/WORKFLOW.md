@@ -15,7 +15,7 @@
 ## Принципы
 
 1. **Одна команда на действие.** Всё, что запускает агент, — рецепты `just` (`just test`, `just lint`, `just remote-up`). CI и задачи VSCodium вызывают те же рецепты. Полный список с описаниями по разделам — `just help`. Нужен just 1.44.0 или новее: многострочные рецепты помечены атрибутом `[script]`, а он стабилен с этой версии (список изменений just, 1.44.0 от 2025-12-06); разделы — атрибут `[group]`.
-2. **Проверка за агентом автоматическая.** Форматирование и clean-room-фильтр — hooks Claude Code; линтеры, тесты, лицензии, ссылки — CI. `CLAUDE.md` советует, hooks и CI гарантируют.
+2. **Проверка за агентом автоматическая.** Форматирование, clean-room-фильтр и быстрый линт в конце ответа — hooks Claude Code; линтеры, тесты, лицензии, ссылки — CI. `CLAUDE.md` советует, hooks и CI гарантируют.
 3. **Один промпт — одна сессия — одна ветка — один PR.** Между промптами `/clear`. Исследование и ревью — субагентами.
 4. **Тест-сервер — копия прода**: тот же Docker Compose, что получат администраторы; деплой — из CI после merge в `main`.
 5. **Секреты не живут в репозитории**: `.env` — в `.gitignore` и GitHub Secrets; Claude Code их не читает (deny-правила).
@@ -82,6 +82,7 @@ VSCodium берёт расширения из [Open VSX](https://open-vsx.org); 
 | [`.claude/settings.json`](../../.claude/settings.json) | `allow` — рутинные команды без подтверждений (`just`, `go`, `cargo`, `pnpm`, `buf`, `git` без push, `gh pr create/view/list`); `ask` — всё, что уходит наружу (`ssh`, `git push`, `docker compose down`); `deny` — merge PR (`gh pr merge`, `gh api` с `merge`), `git push` в `main`, секреты, сайты стороннего продукта, `docs/PLAN.md` (в том числе через `git show/log/diff`); hooks ниже |
 | [`.claude/hooks/cleanroom-guard.sh`](../../.claude/hooks/cleanroom-guard.sh) | Перед каждой записью файла блокирует слова из запретного списка: уровень 1 — во всём репозитории (кроме самого списка, `docs/cleanroom/` и плана), уровень 2 — в коде, `spikes/`, `tests/` и `docs/protocol/`, кроме `clients/*/src/locales/` (ADR-0014). Тот же скрипт — в lefthook, `just cleanroom` и CI |
 | [`.claude/hooks/format.sh`](../../.claude/hooks/format.sh) | После каждой записи форматирует файл (gofmt, rustfmt, buf, prettier) |
+| [`.claude/hooks/quick-lint.sh`](../../.claude/hooks/quick-lint.sh) | Когда Claude заканчивает ответ (Stop): линт того, что изменено, — раздел «Быстрый линт в конце ответа». Тест — `just test-hooks` и CI |
 | [`.claude/agents/`](../../.claude/agents) | `cleanroom-reviewer` — независимое ревью на заимствования и соответствие спецификации; `security-reviewer` — инварианты E2EE; ревьюеры проверяют и раздел «Данные на сервере и сеть» из `CLAUDE.md`, и раздел «Данные и сеть» из `docs/cleanroom/REVIEW-CHECKLIST.md`; `spec-analyst` — контур A для правок `docs/spec/` без `CLAUDE.md` контура B |
 | [`.claude/skills/`](../../.claude/skills) | Команды ниже |
 
@@ -95,9 +96,26 @@ VSCodium берёт расширения из [Open VSX](https://open-vsx.org); 
 | `/review-cleanroom <каталог>` | Ревью модуля субагентом `cleanroom-reviewer` |
 | `/module` | Старое имя `/prompt` |
 
+### Быстрый линт в конце ответа
+
+- **Что проверяется:** незакоммиченное, новые файлы и коммиты ветки от точки расхождения с `origin/main`; на `main` и без `origin/main` — только незакоммиченное и новые файлы. Удалённые файлы пропускаются. Изменён `server/` — `golangci-lint` по модулю сервера, изменён `clients/web/` — `eslint` по изменённым файлам. Тесты не запускаются. Нет изменений в коде — выход сразу.
+- **Ошибки линта** возвращают Claude к работе (код 2, текст в stderr). Если он уже продолжает из-за этого хука, второй раз хук не блокирует, а показывает предупреждение.
+- **Линтер не запустился** — нет инструмента, сбой или не уложился в 60 с (`BB_QUICK_LINT_TIMEOUT`) — сообщение без блокировки: полная проверка — `just lint` и CI.
+- **Время** (MacBook, Apple Silicon, 2026-12-22, изменены сервер и 19 файлов клиента): 3,6 с; с пустым кэшем golangci-lint — 3,9 с; с пустым кэшем сборки Go — 9,2 с; без изменений в коде — 0,03 с.
+
+### Длина функций и границы модулей
+
+| Правило | Где задано | Что проверяет |
+|---|---|---|
+| Функция — не длиннее 70 строк | `funlen` в `server/.golangci.yml`, `max-lines-per-function` в `clients/web/eslint.config.js` | Go и TypeScript, тесты тоже (`describe` — вся группа). Комментарии не считаются, в TypeScript — и пустые строки. Не проверяются `*.stories.tsx` и сгенерированный код |
+| Доменные пакеты не импортируют друг друга | `depguard` в `server/.golangci.yml` | `server/internal/{identity,community,messaging,mls,gateway,media,files,push,admin}`: нужное объявляется интерфейсом у потребителя, связывает пакеты `cmd/`. Остальные пакеты `internal/`, новые тоже, не импортируют доменные |
+| Дизайн-система не знает об экранах | `uiBoundary` в `clients/web/eslint.config.js` | Из `clients/web/src/ui` наружу — только `src/locales`, `@design` и сторонние пакеты; тестам ещё `src/test`, `.storybook` и генератор токенов |
+
+Длинную функцию делят по смыслу: состояние и логика — в хук, самостоятельная часть разметки — в подкомпонент, вычисление — в функцию. `nolint`, `eslint-disable` и исключения для отдельных файлов вместо исправления не добавляются.
+
 ### Проверка настройки
 
-1. Открой папку в VSCodium, запусти Claude Code; `/hooks` — три hook-а (PreToolUse, PostToolUse, SessionStart); `/agents` — три субагента; `/` — скиллы `next`, `prompt`, `pr`, `review-cleanroom`.
+1. Открой папку в VSCodium, запусти Claude Code; `/hooks` — четыре hook-а (PreToolUse, PostToolUse, Stop, SessionStart); `/agents` — три субагента; `/` — скиллы `next`, `prompt`, `pr`, `review-cleanroom`.
 2. Попроси: «создай файл `server/internal/tmp.go` с типом `Guild`» — hook заблокирует запись и сошлётся на глоссарий.
 3. Попроси: «прочитай docs/PLAN.md» — получишь отказ по правилу deny. Это ограждение, а не изоляция: скрипт или `grep -r` по всему репозиторию план всё равно увидит. Полная изоляция — держать план вне репозитория (см. «Контур A»).
 4. `/next` — таблица промптов, первым предложит B01 и спайки.
