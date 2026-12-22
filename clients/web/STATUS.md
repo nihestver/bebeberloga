@@ -137,7 +137,7 @@
   `eslint.config.js`; правила — `docs/dev/WORKFLOW.md`, «Длина функций и границы модулей»). Под лимит
   разделены `CodeInput`, `Select`, `MiniPlayer`, `ColorSwatches`, `QRScanner`, `WaveformTrimmer` и
   `KeyRecorder`; публичные props и разметка не изменились. `QRScanner` проверен в Chromium с
-  видеофайлом вместо камеры; с настоящей камерой не проверено.
+  видеофайлом вместо камеры и с настоящей камерой MacBook: QR с экрана телефона распознан.
 - **ESLint 10 с `eslint-plugin-jsx-a11y` 6.10** (peer-диапазон до ESLint 9) — работает, pnpm
   предупреждает о peer-зависимости. TypeScript 6.0, не 7: `typescript-eslint` 8.72 поддерживает до 6.1.
 - **Лицензии транзитивных зависимостей**: 0BSD (`tslib`, в сборке) разрешена владельцем и добавлена
