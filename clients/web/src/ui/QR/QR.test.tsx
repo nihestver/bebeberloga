@@ -175,3 +175,58 @@ describe("QRScanner", () => {
     expect(fakeStream().getTracks()).toHaveLength(1);
   });
 });
+
+describe("QRScanner: жизнь потока камеры", () => {
+  it("если экран закрыли до ответа камеры, поток сразу останавливается", async () => {
+    const stop = vi.fn();
+    const stream = { getTracks: () => [{ stop }] } as unknown as MediaStream;
+    let answer: (media: MediaStream) => void = () => undefined;
+    const camera = new Promise<MediaStream>((resolve) => {
+      answer = resolve;
+    });
+    const onStateChange = vi.fn();
+    const view = render(
+      <QRScanner getStream={() => camera} onDecode={vi.fn()} onStateChange={onStateChange} />,
+    );
+
+    view.unmount();
+    await act(async () => {
+      answer(stream);
+      await camera;
+    });
+
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(onStateChange).not.toHaveBeenCalled();
+  });
+
+  it("в окружении без камеры (нет mediaDevices) — «Камера не найдена», а не падение", async () => {
+    const onStateChange = vi.fn();
+    render(<QRScanner onDecode={vi.fn()} onStateChange={onStateChange} />);
+    await waitFor(() => expect(onStateChange).toHaveBeenCalledWith("unavailable"));
+    expect(screen.getByRole("status")).toHaveTextContent("Камера не найдена");
+  });
+
+  it("новый onDecode подхватывается без повторного запроса камеры", async () => {
+    vi.useFakeTimers();
+    const getStream = vi.fn(() =>
+      Promise.resolve({ getTracks: () => [{ stop: vi.fn() }] } as unknown as MediaStream),
+    );
+    const decode = () => "berloga://verify/2";
+    const [first, second] = [vi.fn(), vi.fn()];
+    vi.spyOn(HTMLVideoElement.prototype, "videoWidth", "get").mockReturnValue(8);
+    const view = render(<QRScanner getStream={getStream} decode={decode} onDecode={first} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    view.rerender(<QRScanner getStream={getStream} decode={decode} onDecode={second} />);
+    act(() => {
+      vi.advanceTimersByTime(QR_SCAN_INTERVAL_MS + 10);
+    });
+
+    expect(getStream).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith("berloga://verify/2");
+    vi.useRealTimers();
+  });
+});

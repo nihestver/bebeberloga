@@ -54,19 +54,26 @@ function stateFromError(error: unknown): QRScannerState {
   return name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable";
 }
 
+/** Текущий кадр видео через холст; `undefined`, пока камера не отдала ни одного кадра. */
+function readFrame(player: HTMLVideoElement, canvas: HTMLCanvasElement): QRFrame | undefined {
+  if (player.videoWidth === 0) return undefined;
+  canvas.width = player.videoWidth;
+  canvas.height = player.videoHeight;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return undefined;
+  context.drawImage(player, 0, 0);
+  const { width, height, data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  return { width, height, data };
+}
+
+type CameraScannerOptions = Required<Pick<QRScannerProps, "getStream" | "decode" | "onDecode">> &
+  Pick<QRScannerProps, "onStateChange">;
+
 /**
- * `QRScanner`: область камеры 4:3 с рамкой-прицелом Инеем и подсказкой под ней. Поток камеры
- * останавливается при размонтировании.
+ * Камера и чтение кадров, пока компонент показан: `video` — ref элемента, в который идёт поток.
+ * При размонтировании поток останавливается, даже если камера ответила уже после него.
  */
-export function QRScanner({
-  onDecode,
-  hint,
-  getStream = requestCamera,
-  decode = defaultQRDecoder,
-  onStateChange,
-  className,
-}: QRScannerProps) {
-  const strings = useUiStrings();
+function useCameraScanner({ getStream, decode, onDecode, onStateChange }: CameraScannerOptions) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<QRScannerState>("starting");
   const latest = useRef({ onDecode, decode, onStateChange });
@@ -86,19 +93,8 @@ export function QRScanner({
     };
 
     const scan = () => {
-      const player = video.current;
-      if (!player || player.videoWidth === 0) return;
-      canvas.width = player.videoWidth;
-      canvas.height = player.videoHeight;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) return;
-      context.drawImage(player, 0, 0);
-      const image = context.getImageData(0, 0, canvas.width, canvas.height);
-      const text = latest.current.decode({
-        width: image.width,
-        height: image.height,
-        data: image.data,
-      });
+      const frame = video.current ? readFrame(video.current, canvas) : undefined;
+      const text = frame && latest.current.decode(frame);
       if (text) latest.current.onDecode(text);
     };
 
@@ -129,6 +125,24 @@ export function QRScanner({
       stream?.getTracks().forEach((track) => track.stop());
     };
   }, [getStream]);
+
+  return { video, state };
+}
+
+/**
+ * `QRScanner`: область камеры 4:3 с рамкой-прицелом Инеем и подсказкой под ней. Поток камеры
+ * останавливается при размонтировании.
+ */
+export function QRScanner({
+  onDecode,
+  hint,
+  getStream = requestCamera,
+  decode = defaultQRDecoder,
+  onStateChange,
+  className,
+}: QRScannerProps) {
+  const strings = useUiStrings();
+  const { video, state } = useCameraScanner({ getStream, decode, onDecode, onStateChange });
 
   const message = {
     starting: strings.qr.starting,
