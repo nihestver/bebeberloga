@@ -120,6 +120,13 @@ describe("сочетания клавиш: разбор и сравнение", 
     expect(matchesCombo(key({ code: "Equal", key: "=" }), combo, "other")).toBe(false);
   });
 
+  it("неизвестная клавиша — ошибка, а не молчаливый пропуск", () => {
+    expect(() => parseCombo("Mod+Foo")).toThrow();
+    expect(() => parseCombo("Mod+Shift")).toThrow();
+  });
+});
+
+describe("сочетания клавиш: подписи и запись", () => {
   it("подписи зависят от платформы", () => {
     const combo = parseCombo("Mod+Alt+ArrowUp");
     expect(comboLabels(combo, "other")).toEqual(["Ctrl", "Alt", "↑"]);
@@ -144,11 +151,6 @@ describe("сочетания клавиш: разбор и сравнение", 
       code: "KeyA",
       ctrl: true,
     });
-  });
-
-  it("неизвестная клавиша — ошибка, а не молчаливый пропуск", () => {
-    expect(() => parseCombo("Mod+Foo")).toThrow();
-    expect(() => parseCombo("Mod+Shift")).toThrow();
   });
 });
 
@@ -178,6 +180,30 @@ describe("реестр сочетаний (SHORTCUTS.md)", () => {
     }
   });
 
+  it("порядок Esc покрывает все действия на Esc, и других обработчиков у них нет", () => {
+    const viaEscape = shortcutIds.filter((id) => definitions[id].viaEscape);
+    expect(viaEscape.sort()).toEqual(
+      ["call.decline", "call.exitFullscreen", "nav.closeLayer", "nav.markChannelRead"].sort(),
+    );
+    for (const id of viaEscape) expect(definitions[id].combos).toEqual(["Esc"]);
+  });
+});
+
+function collisions(reserved: Record<"mac" | "other", readonly string[]>, inputs: string[]) {
+  const found: { id: ShortcutId; platform: Platform }[] = [];
+  for (const platform of platforms) {
+    const taken = new Set(reserved[platform].map((text) => canonical(parseCombo(text), platform)));
+    for (const id of shortcutIds) {
+      if (!inputs.includes(scopeInput(definitions[id].scope))) continue;
+      if (shortcutCombos(id).some((combo) => taken.has(canonical(combo, platform)))) {
+        found.push({ id, platform });
+      }
+    }
+  }
+  return found;
+}
+
+describe("реестр сочетаний: конфликты", () => {
   it("сочетания не конфликтуют между собой", () => {
     // Места, которые не бывают активны одновременно: фокус находится только в одном из них.
     const focusContexts = new Set(["composer", "feed", "message", "stream"]);
@@ -209,30 +235,6 @@ describe("реестр сочетаний (SHORTCUTS.md)", () => {
       }
     }
   });
-
-  it("порядок Esc покрывает все действия на Esc, и других обработчиков у них нет", () => {
-    const viaEscape = shortcutIds.filter((id) => definitions[id].viaEscape);
-    expect(viaEscape.sort()).toEqual(
-      ["call.decline", "call.exitFullscreen", "nav.closeLayer", "nav.markChannelRead"].sort(),
-    );
-    for (const id of viaEscape) expect(definitions[id].combos).toEqual(["Esc"]);
-  });
-
-  function collisions(reserved: Record<"mac" | "other", readonly string[]>, inputs: string[]) {
-    const found: { id: ShortcutId; platform: Platform }[] = [];
-    for (const platform of platforms) {
-      const taken = new Set(
-        reserved[platform].map((text) => canonical(parseCombo(text), platform)),
-      );
-      for (const id of shortcutIds) {
-        if (!inputs.includes(scopeInput(definitions[id].scope))) continue;
-        if (shortcutCombos(id).some((combo) => taken.has(canonical(combo, platform)))) {
-          found.push({ id, platform });
-        }
-      }
-    }
-    return found;
-  }
 
   it("с системными сочетаниями расходится только то, что записано в OPEN-QUESTIONS", () => {
     expect(collisions(systemReserved, ["any", "inside", "outside"])).toEqual(knownSystemConflicts);
@@ -311,6 +313,26 @@ describe("useShortcut", () => {
     expect(reply).toHaveBeenCalledTimes(1);
   });
 
+  it("клавишу, уже обработанную элементом под фокусом, не перехватывает", () => {
+    const pin = vi.fn();
+    render(
+      <>
+        <button type="button" onKeyDown={(event) => event.preventDefault()}>
+          Кнопка
+        </button>
+        <Probe id="msg.pin" onFire={pin} />
+      </>,
+    );
+
+    fireEvent.keyDown(screen.getByRole("button"), { code: "KeyP", key: "p" });
+
+    expect(pin).not.toHaveBeenCalled();
+  });
+});
+
+describe("useShortcut: подписка", () => {
+  afterEach(() => setShortcutPlatform(undefined));
+
   it("отключённый обработчик не вызывается; после размонтирования — тоже", () => {
     setShortcutPlatform("other");
     const onFire = vi.fn();
@@ -344,22 +366,6 @@ describe("useShortcut", () => {
 
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
-  });
-
-  it("клавишу, уже обработанную элементом под фокусом, не перехватывает", () => {
-    const pin = vi.fn();
-    render(
-      <>
-        <button type="button" onKeyDown={(event) => event.preventDefault()}>
-          Кнопка
-        </button>
-        <Probe id="msg.pin" onFire={pin} />
-      </>,
-    );
-
-    fireEvent.keyDown(screen.getByRole("button"), { code: "KeyP", key: "p" });
-
-    expect(pin).not.toHaveBeenCalled();
   });
 });
 

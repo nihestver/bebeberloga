@@ -120,7 +120,9 @@ describe("Menu/Context: клавиатура", () => {
     expect(handlers.remove).not.toHaveBeenCalled();
     await waitFor(() => expect(target).toHaveFocus());
   });
+});
 
+describe("Menu/Context: подменю, реакции и содержимое пунктов", () => {
   it("подменю открывается стрелкой вправо и закрывается стрелкой влево", async () => {
     const copy = vi.fn();
     const user = userEvent.setup();
