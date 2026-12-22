@@ -112,10 +112,22 @@ golangci 'exit 0' 1.64.8; eslint 'exit 0'; expect 0 'web src/a.ts' 'нужен g
 golangci 'echo "config broken" >&2; exit 3'; expect 0 'go|web src/a.ts' 'config broken' 'сбой golangci-lint'
 golangci 'exit 0'; eslint 'echo "eslint crashed"; exit 2'; expect 0 'go|web src/a.ts' 'eslint crashed' 'сбой eslint'
 rm "$REPO/clients/web/node_modules/.bin/eslint"; expect 0 'go' 'нет eslint' 'зависимости клиента не установлены'
-golangci "sleep 2; echo late >> '$CALLS'"
-began=$SECONDS; LIMIT=1 expect 0 'go' 'не уложился в 1 с' 'срок истёк'
-if ((SECONDS - began > 2)); then echo "quick-lint: срок истёк, но хук ждал $((SECONDS - began)) с" >&2; failed=1; fi
-sleep 1.5; if grep -q late "$CALLS"; then echo "quick-lint: линтер не остановлен по сроку" >&2; failed=1; fi
+
+# --- линтер завис: по сроку и при прерывании хука он останавливается вместе с дочерними процессами
+stopped() { # $1 = что проверяется: дочерний процесс заглушки (номер — в файле child) завершён
+  local i child
+  child=$(cat "$WORK/child" 2>/dev/null) || { echo "quick-lint: $1 — линтер не запускался" >&2; failed=1; return; }
+  for ((i = 0; i < 50; i++)); do kill -0 "$child" 2>/dev/null || return 0; sleep 0.1; done
+  echo "quick-lint: $1 — линтер не остановлен" >&2; failed=1; kill "$child" 2>/dev/null || true
+}
+reset; write server/a.go y; golangci "sleep 60 & echo \$! > '$WORK/child'; wait"
+began=$SECONDS; LIMIT=4 expect 0 'go' 'не уложился в 4 с' 'срок истёк'; stopped 'срок истёк'
+if ((SECONDS - began > 30)); then echo "quick-lint: срок истёк, но хук ждал $((SECONDS - began)) с" >&2; failed=1; fi
+rm "$WORK/child"
+env -u BASH_ENV PATH="$BIN:/usr/bin:/bin" CLAUDE_PROJECT_DIR="$REPO" "$BASH_BIN" "$HOOK" </dev/null >/dev/null 2>&1 &
+hook=$!
+for ((i = 0; i < 100; i++)); do [[ -s "$WORK/child" ]] && break; sleep 0.1; done
+kill -TERM "$hook"; wait "$hook" || true; stopped 'хук прервали'
 
 [[ $failed -eq 0 ]] && echo "quick-lint: тесты ok"
 exit "$failed"

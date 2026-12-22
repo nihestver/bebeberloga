@@ -14,10 +14,13 @@ import tseslint from "typescript-eslint";
  * разрешено только `allowed` (каталоги от src/), сторонние пакеты и @design; импорты внутри src/ui
  * свободны. `depth` — сколько каталогов между src/ui и файлом: столько же шагов вверх остаются внутри.
  */
-function uiBoundary(depth, files, allowed) {
+function uiBoundary(depth, suffix, allowed) {
+  const files = [`src/ui/${"*/".repeat(depth)}*${suffix}.{ts,tsx}`];
   const outside = [
-    `^(\\./)?(\\.\\./){${depth + 1}}(?!(${allowed})/)`, // ../../screens/…
-    "[^./]/\\.\\./", // обход через вложенный путь: ../../locales/../screens/…
+    `^(\\./)*(\\.\\./){${depth}}\\.\\.($|/(?!(${allowed})/))`, // ../../screens/… и ../.. (src/index)
+    "[^./]/\\.\\.(/|$)", // обход через вложенный путь: ../../locales/../screens/…
+    "/\\.(/|$)", // лишнее «./» внутри пути: .././../screens/…
+    `^/(?!src/(ui|${allowed})/)`, // import.meta.glob от корня проекта: /src/screens/…
     `^@/(?!(ui|${allowed})/)`, // алиас на src/, если появится
   ];
   const message = "src/ui не импортирует код экранов и функций: передай нужное через props.";
@@ -43,6 +46,7 @@ function uiBoundary(depth, files, allowed) {
   };
 }
 
+const UI_DEPTHS = [0, 1, 2, 3, 4, 5];
 const UI_ALLOWED = "locales";
 const UI_TEST_ALLOWED = "locales|test|\\.\\./\\.storybook|\\.\\./scripts";
 
@@ -92,16 +96,15 @@ export default defineConfig(
     files: ["**/*.{ts,tsx}"],
     ignores: ["**/*.stories.tsx"],
     rules: {
-      "max-lines-per-function": ["error", { max: 70, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": [
+        "error",
+        { max: 70, skipBlankLines: true, skipComments: true, IIFEs: true },
+      ],
     },
   },
-  uiBoundary(0, ["src/ui/*.{ts,tsx}"], UI_ALLOWED),
-  uiBoundary(1, ["src/ui/*/*.{ts,tsx}"], UI_ALLOWED),
-  uiBoundary(2, ["src/ui/*/*/*.{ts,tsx}"], UI_ALLOWED),
+  UI_DEPTHS.map((depth) => uiBoundary(depth, "", UI_ALLOWED)),
   // Тестам нужны ещё помощники src/test, настройки Storybook и генератор токенов.
-  uiBoundary(0, ["src/ui/*.test.{ts,tsx}"], UI_TEST_ALLOWED),
-  uiBoundary(1, ["src/ui/*/*.test.{ts,tsx}"], UI_TEST_ALLOWED),
-  uiBoundary(2, ["src/ui/*/*/*.test.{ts,tsx}"], UI_TEST_ALLOWED),
+  UI_DEPTHS.map((depth) => uiBoundary(depth, ".test", UI_TEST_ALLOWED)),
   {
     files: ["scripts/**/*.mjs", "eslint.config.js", "vite.config.ts", ".storybook/**"],
     languageOptions: { globals: { ...globals.node } },

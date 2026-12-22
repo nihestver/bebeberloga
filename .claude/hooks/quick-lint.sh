@@ -59,7 +59,9 @@ done < <(changed_files 2>/dev/null)
 [[ ${#web_files[@]} -le $MAX_FILES ]] || web_files=(.)
 
 TMP=$(mktemp -d) || exit 0
+stop() { { kill -TERM -- "-$1" || kill -TERM "$1"; } 2>/dev/null; } # группа процессов задачи $1
 trap 'rm -rf "$TMP"' EXIT
+trap 'for pid in ${pids[@]+"${pids[@]}"}; do stop "$pid"; done; exit 0' INT TERM HUP   # хук прервали
 export NO_COLOR=1
 
 names=(); pids=()
@@ -80,7 +82,7 @@ for i in "${!pids[@]}"; do
   while kill -0 "$pid" 2>/dev/null && ((SECONDS < LIMIT)); do sleep 0.1; done
   if kill -0 "$pid" 2>/dev/null; then
     disown "$pid" 2>/dev/null   # иначе bash сам напишет в stderr «Terminated»
-    { kill -TERM -- "-$pid" || kill -TERM "$pid"; } 2>/dev/null
+    stop "$pid"
     notes+="$name: пропущен — не уложился в $LIMIT с"$'\n'
     continue
   fi

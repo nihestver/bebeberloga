@@ -107,7 +107,7 @@ VSCodium берёт расширения из [Open VSX](https://open-vsx.org); 
 
 | Правило | Где задано | Что проверяет |
 |---|---|---|
-| Функция — не длиннее 70 строк | `funlen` в `server/.golangci.yml`, `max-lines-per-function` в `clients/web/eslint.config.js` | Go и TypeScript, тесты тоже (`describe` — вся группа). Комментарии не считаются, в TypeScript — и пустые строки. Не проверяются `*.stories.tsx` и сгенерированный код |
+| Функция — не длиннее 70 строк | `funlen` в `server/.golangci.yml`, `max-lines-per-function` в `clients/web/eslint.config.js` | Go и TypeScript, тесты тоже (`describe` — вся группа). Комментарии не считаются, в TypeScript — и пустые строки. Не проверяются `*.stories.tsx`, сгенерированный код и в Go — функция, присвоенная переменной пакета (`var f = func() {…}`): её объявляют обычной `func` |
 | Доменные пакеты не импортируют друг друга | `depguard` в `server/.golangci.yml` | `server/internal/{identity,community,messaging,mls,gateway,media,files,push,admin}`: нужное объявляется интерфейсом у потребителя, связывает пакеты `cmd/`. Остальные пакеты `internal/`, новые тоже, не импортируют доменные |
 | Дизайн-система не знает об экранах | `uiBoundary` в `clients/web/eslint.config.js` | Из `clients/web/src/ui` наружу — только `src/locales`, `@design` и сторонние пакеты; тестам ещё `src/test`, `.storybook` и генератор токенов |
 
