@@ -104,3 +104,83 @@ describe("Select: клавиатура", () => {
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   });
 });
+
+describe("Select: поле и форма", () => {
+  it("выбор мышью закрывает список, сообщает id и попадает в форму", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { container } = render(
+      <form>
+        <Select label="Спойлеры" name="spoilers" options={options} onChange={onChange} />
+      </form>,
+    );
+    const field = screen.getByRole("button", { name: /Спойлеры/ });
+    expect(field).toHaveTextContent("Выбери вариант");
+
+    await user.click(field);
+    await user.click(await screen.findByRole("option", { name: "Всегда" }));
+
+    expect(onChange.mock.calls).toEqual([["always"]]);
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(field).toHaveTextContent("Всегда");
+    const form = container.querySelector("form");
+    expect(new FormData(form ?? undefined).get("spoilers")).toBe("always");
+  });
+
+  it("обязательное поле с ошибкой: звёздочка скрыта от диктора, ошибка и пояснение привязаны", () => {
+    render(
+      <Select
+        label="Действие"
+        isRequired
+        options={options}
+        description="Что сделать с участником"
+        errorMessage="Выбери действие"
+      />,
+    );
+    expect(screen.getByText("*")).toHaveAttribute("aria-hidden", "true");
+    const field = screen.getByRole("button", { name: /Действие/ });
+    expect(field).toHaveAccessibleDescription(/Что сделать с участником.*Выбери действие/);
+  });
+
+  it("неактивное поле не открывается", async () => {
+    const user = userEvent.setup();
+    render(<Select label="Спойлеры" options={options} isDisabled />);
+    const field = screen.getByRole("button", { name: /Спойлеры/ });
+    expect(field).toBeDisabled();
+    await user.click(field);
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+});
+
+describe("Select: варианты", () => {
+  it("пояснение, неактивный вариант и галочка у выбранного", async () => {
+    const user = userEvent.setup();
+    render(
+      <Select
+        aria-label="Микрофон"
+        defaultValue="usb"
+        options={[
+          { id: "usb", label: "USB", description: "По умолчанию в системе" },
+          { id: "line", label: "Линейный", isDisabled: true },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Микрофон/ }));
+    const usb = await screen.findByRole("option", { name: "USB" });
+    expect(usb).toHaveAccessibleDescription("По умолчанию в системе");
+    expect(usb).toHaveAttribute("aria-selected", "true");
+    expect(usb.querySelector(".check")).not.toBeNull();
+    const line = screen.getByRole("option", { name: "Линейный" });
+    expect(line).toHaveAttribute("aria-disabled", "true");
+    expect(line.querySelector(".check")).toBeNull();
+  });
+
+  it("поиск без совпадений говорит, что ничего не найдено", async () => {
+    const user = userEvent.setup();
+    render(<Select label="Микрофон" options={many} />);
+    await user.click(screen.getByRole("button", { name: /Микрофон/ }));
+    await user.type(await screen.findByRole("searchbox"), "ю");
+    expect(await screen.findByText("Ничего не нашлось")).toBeInTheDocument();
+  });
+});
