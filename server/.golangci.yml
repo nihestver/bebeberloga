@@ -16,6 +16,7 @@ linters:
     - copyloopvar
     - errorlint
     - exhaustive
+    - funlen
     - gocritic
     - gosec
     - misspell
@@ -36,6 +37,12 @@ linters:
       errorf: true
     exhaustive:
       default-signifies-exhaustive: true
+    # Лимит длины функции: 70 строк без комментариев, в тестах тоже; число операторов не ограничено.
+    # Длинную функцию делят по смыслу, а не обходят через nolint.
+    funlen:
+      lines: 70
+      statements: -1
+      ignore-comments: true
     gosec:
       excludes:
         - G104 # необработанные ошибки проверяет errcheck

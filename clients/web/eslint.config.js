@@ -50,6 +50,15 @@ export default defineConfig(
     },
   },
   {
+    // Лимит длины функции: 70 строк кода, в тестах тоже (для describe — вся группа). Длинную функцию
+    // делят по смыслу, а не обходят через eslint-disable. Истории Storybook — разметка примеров.
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["**/*.stories.tsx"],
+    rules: {
+      "max-lines-per-function": ["error", { max: 70, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     files: ["scripts/**/*.mjs", "eslint.config.js", "vite.config.ts", ".storybook/**"],
     languageOptions: { globals: { ...globals.node } },
   },
