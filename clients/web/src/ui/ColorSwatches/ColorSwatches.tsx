@@ -53,6 +53,53 @@ export interface ColorSwatchesProps {
   className?: string;
 }
 
+type CustomColorPickerProps = Pick<ColorSwatchesProps, "value" | "onChange" | "isDisabled">;
+
+/** Кнопка-пипетка и окно своего цвета: палитра, оттенок и код `#RRGGBB`. */
+function CustomColorPicker({ value, onChange, isDisabled }: CustomColorPickerProps) {
+  const strings = useUiStrings();
+  const [isPickerOpen, setPickerOpen] = useState(false);
+  useEscapeLayer(EscLayer.menu, () => setPickerOpen(false), isPickerOpen);
+
+  return (
+    <DialogTrigger isOpen={isPickerOpen} onOpenChange={setPickerOpen}>
+      <IconButton
+        icon={icons.pipette}
+        label={strings.colorSwatches.custom}
+        isDisabled={isDisabled}
+      />
+      <Popover placement="bottom start" offset={8} className={styles.popover}>
+        <Dialog aria-label={strings.colorSwatches.custom} className={styles.dialog}>
+          <ColorPicker value={value} onChange={(color) => onChange(color.toString("hex"))}>
+            <ColorArea
+              colorSpace="hsb"
+              xChannel="saturation"
+              yChannel="brightness"
+              aria-label={strings.colorSwatches.area}
+              className={styles.area}
+            >
+              <ColorThumb className={styles.thumb} />
+            </ColorArea>
+            <ColorSlider
+              colorSpace="hsb"
+              channel="hue"
+              aria-label={strings.colorSwatches.hue}
+              className={styles.hue}
+            >
+              <SliderTrack className={styles.hueTrack}>
+                <ColorThumb className={styles.thumb} />
+              </SliderTrack>
+            </ColorSlider>
+            <ColorField aria-label={strings.colorSwatches.hex} className={styles.hexField}>
+              <Input className={styles.hexInput} />
+            </ColorField>
+          </ColorPicker>
+        </Dialog>
+      </Popover>
+    </DialogTrigger>
+  );
+}
+
 /**
  * `ColorSwatches`: квадрат «текущий цвет» 48×40, рядом кнопка-пипетка (свой цвет) и сетка 2×10
  * круглых образцов 20 px.
@@ -69,8 +116,6 @@ export function ColorSwatches({
 }: ColorSwatchesProps) {
   const strings = useUiStrings();
   const labelId = useId();
-  const [isPickerOpen, setPickerOpen] = useState(false);
-  useEscapeLayer(EscLayer.menu, () => setPickerOpen(false), isPickerOpen);
 
   return (
     <div
@@ -91,41 +136,7 @@ export function ColorSwatches({
           className={styles.current}
         />
         {allowCustom && (
-          <DialogTrigger isOpen={isPickerOpen} onOpenChange={setPickerOpen}>
-            <IconButton
-              icon={icons.pipette}
-              label={strings.colorSwatches.custom}
-              isDisabled={isDisabled}
-            />
-            <Popover placement="bottom start" offset={8} className={styles.popover}>
-              <Dialog aria-label={strings.colorSwatches.custom} className={styles.dialog}>
-                <ColorPicker value={value} onChange={(color) => onChange(color.toString("hex"))}>
-                  <ColorArea
-                    colorSpace="hsb"
-                    xChannel="saturation"
-                    yChannel="brightness"
-                    aria-label={strings.colorSwatches.area}
-                    className={styles.area}
-                  >
-                    <ColorThumb className={styles.thumb} />
-                  </ColorArea>
-                  <ColorSlider
-                    colorSpace="hsb"
-                    channel="hue"
-                    aria-label={strings.colorSwatches.hue}
-                    className={styles.hue}
-                  >
-                    <SliderTrack className={styles.hueTrack}>
-                      <ColorThumb className={styles.thumb} />
-                    </SliderTrack>
-                  </ColorSlider>
-                  <ColorField aria-label={strings.colorSwatches.hex} className={styles.hexField}>
-                    <Input className={styles.hexInput} />
-                  </ColorField>
-                </ColorPicker>
-              </Dialog>
-            </Popover>
-          </DialogTrigger>
+          <CustomColorPicker value={value} onChange={onChange} isDisabled={isDisabled} />
         )}
         <ColorSwatchPicker
           aria-label={strings.colorSwatches.samples}
