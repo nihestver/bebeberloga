@@ -40,6 +40,59 @@ export interface WaveformTrimmerProps {
   className?: string;
 }
 
+interface WaveformProps {
+  peaks: readonly number[];
+  duration: number;
+  /** Границы выделенного участка, с. */
+  start: number;
+  end: number;
+}
+
+/** Волна: столбики громкости фоном и те же столбики цветом выделения, обрезанные по участку. */
+function Waveform({ peaks, duration, start, end }: WaveformProps) {
+  const clipId = useId();
+  const columns = Math.max(1, peaks.length);
+  const barWidth = WAVEFORM_WIDTH / columns;
+  const bars = peaks.map((peak, index) => {
+    const height = Math.max(2, Math.min(1, Math.max(0, peak)) * WAVEFORM_HEIGHT);
+    return (
+      <rect
+        key={index}
+        x={index * barWidth + barWidth * 0.15}
+        y={(WAVEFORM_HEIGHT - height) / 2}
+        width={barWidth * 0.7}
+        height={height}
+        rx={1}
+      />
+    );
+  });
+  const toX = (seconds: number) => (duration > 0 ? (seconds / duration) * WAVEFORM_WIDTH : 0);
+
+  return (
+    <svg
+      viewBox={`0 0 ${WAVEFORM_WIDTH} ${WAVEFORM_HEIGHT}`}
+      preserveAspectRatio="none"
+      className={styles.wave}
+      aria-hidden="true"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <rect
+            x={toX(start)}
+            y={0}
+            width={Math.max(0, toX(end) - toX(start))}
+            height={WAVEFORM_HEIGHT}
+          />
+        </clipPath>
+      </defs>
+      <g className={styles.peaks}>{bars}</g>
+      <g className={styles.selected} clipPath={`url(#${clipId})`}>
+        {bars}
+      </g>
+    </svg>
+  );
+}
+
 /**
  * `WaveformTrimmer`: волна звука 400×64 Лишайником, выбранный участок Шалфеем между двумя ручками;
  * над волной — длительность выбранного «0:03.2 / 5:00» и кнопка ▶. Ручки — ползунки, их двигают
@@ -57,24 +110,7 @@ export function WaveformTrimmer({
   className,
 }: WaveformTrimmerProps) {
   const strings = useUiStrings();
-  const clipId = useId();
   const [start, end] = value;
-  const columns = Math.max(1, peaks.length);
-  const barWidth = WAVEFORM_WIDTH / columns;
-  const bars = peaks.map((peak, index) => {
-    const height = Math.max(2, Math.min(1, Math.max(0, peak)) * WAVEFORM_HEIGHT);
-    return (
-      <rect
-        key={index}
-        x={index * barWidth + barWidth * 0.15}
-        y={(WAVEFORM_HEIGHT - height) / 2}
-        width={barWidth * 0.7}
-        height={height}
-        rx={1}
-      />
-    );
-  });
-  const toX = (seconds: number) => (duration > 0 ? (seconds / duration) * WAVEFORM_WIDTH : 0);
 
   return (
     <Slider
@@ -102,27 +138,7 @@ export function WaveformTrimmer({
         />
       </div>
       <SliderTrack className={styles.track}>
-        <svg
-          viewBox={`0 0 ${WAVEFORM_WIDTH} ${WAVEFORM_HEIGHT}`}
-          preserveAspectRatio="none"
-          className={styles.wave}
-          aria-hidden="true"
-        >
-          <defs>
-            <clipPath id={clipId}>
-              <rect
-                x={toX(start)}
-                y={0}
-                width={Math.max(0, toX(end) - toX(start))}
-                height={WAVEFORM_HEIGHT}
-              />
-            </clipPath>
-          </defs>
-          <g className={styles.peaks}>{bars}</g>
-          <g className={styles.selected} clipPath={`url(#${clipId})`}>
-            {bars}
-          </g>
-        </svg>
+        <Waveform peaks={peaks} duration={duration} start={start} end={end} />
         <SliderThumb index={0} aria-label={strings.waveform.start} className={styles.handle} />
         <SliderThumb index={1} aria-label={strings.waveform.end} className={styles.handle} />
       </SliderTrack>
