@@ -9,6 +9,43 @@ import storybook from "eslint-plugin-storybook";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+/**
+ * Граница src/ui: дизайн-система не знает об экранах и функциях, которые на ней построены. Наружу
+ * разрешено только `allowed` (каталоги от src/), сторонние пакеты и @design; импорты внутри src/ui
+ * свободны. `depth` — сколько каталогов между src/ui и файлом: столько же шагов вверх остаются внутри.
+ */
+function uiBoundary(depth, files, allowed) {
+  const outside = [
+    `^(\\./)?(\\.\\./){${depth + 1}}(?!(${allowed})/)`, // ../../screens/…
+    "[^./]/\\.\\./", // обход через вложенный путь: ../../locales/../screens/…
+    `^@/(?!(ui|${allowed})/)`, // алиас на src/, если появится
+  ];
+  const message = "src/ui не импортирует код экранов и функций: передай нужное через props.";
+  const matching = outside.map((regex) => regex.replaceAll("/", "\\/"));
+  const dynamic =
+    ":matches(ImportExpression, TSImportType, CallExpression[callee.object.type='MetaProperty'])";
+  return {
+    files,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: outside.map((regex) => ({ regex, message })) },
+      ],
+      // import(), типы import("…") и import.meta.glob правило выше не видит.
+      "no-restricted-syntax": [
+        "error",
+        ...matching.map((regex) => ({
+          selector: `${dynamic} :matches(Literal[value=/${regex}/], TemplateElement[value.raw=/${regex}/])`,
+          message,
+        })),
+      ],
+    },
+  };
+}
+
+const UI_ALLOWED = "locales";
+const UI_TEST_ALLOWED = "locales|test|\\.\\./\\.storybook|\\.\\./scripts";
+
 export default defineConfig(
   {
     // src/gen — код из buf generate, src/ui/tokens.ts — из pnpm gen (design/tokens).
@@ -58,6 +95,13 @@ export default defineConfig(
       "max-lines-per-function": ["error", { max: 70, skipBlankLines: true, skipComments: true }],
     },
   },
+  uiBoundary(0, ["src/ui/*.{ts,tsx}"], UI_ALLOWED),
+  uiBoundary(1, ["src/ui/*/*.{ts,tsx}"], UI_ALLOWED),
+  uiBoundary(2, ["src/ui/*/*/*.{ts,tsx}"], UI_ALLOWED),
+  // Тестам нужны ещё помощники src/test, настройки Storybook и генератор токенов.
+  uiBoundary(0, ["src/ui/*.test.{ts,tsx}"], UI_TEST_ALLOWED),
+  uiBoundary(1, ["src/ui/*/*.test.{ts,tsx}"], UI_TEST_ALLOWED),
+  uiBoundary(2, ["src/ui/*/*/*.test.{ts,tsx}"], UI_TEST_ALLOWED),
   {
     files: ["scripts/**/*.mjs", "eslint.config.js", "vite.config.ts", ".storybook/**"],
     languageOptions: { globals: { ...globals.node } },
