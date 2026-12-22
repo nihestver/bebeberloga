@@ -126,7 +126,9 @@ describe("дизайн-токены", () => {
     expect(guard).toContain("animation-iteration-count: 1 !important");
     expect(guard).toContain("transition-duration: 0s !important");
   });
+});
 
+describe("дизайн-токены: контраст и образцы цвета", () => {
   it("контраст текста на фонах, где он используется, не ниже 4.5:1", () => {
     // Пары «текст → фон», которыми пользуются компоненты. Лишайник на --color-panel-active
     // не используется: выбранная строка и активная вкладка пишутся Туманом (COMPONENTS §6).

@@ -87,6 +87,9 @@ jobs:
         run: .claude/hooks/cleanroom-guard.sh --all
       - name: clean-room hook tests
         run: .claude/hooks/cleanroom-guard.test.sh
+      # Хук Stop: линтеры в тесте — заглушки, Go и Node не нужны
+      - name: quick-lint hook tests
+        run: .claude/hooks/quick-lint.test.sh
       - name: REUSE compliance
         uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
       - name: asset attribution
@@ -234,7 +237,7 @@ jobs:
       # cleanroom включает реестр ассетов (attribution)
       - run: just cleanroom
       - run: just lint-go lint-web lint-proto
-      - run: just test-web build-cross
+      - run: just test-web build-cross test-hooks
       - name: generated code is up to date
         run: just gen-check
       - run: just test-deploy

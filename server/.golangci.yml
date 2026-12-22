@@ -14,8 +14,10 @@ linters:
   enable:
     - bodyclose
     - copyloopvar
+    - depguard
     - errorlint
     - exhaustive
+    - funlen
     - gocritic
     - gosec
     - misspell
@@ -27,6 +29,81 @@ linters:
     - unparam
     - wastedassign
   settings:
+    # Границы модулей (ADR-0002, ARCHITECTURE §5.1). Доменные пакеты не импортируют друг друга: нужное
+    # объявляется интерфейсом у потребителя, связывает пакеты только cmd/. Общие пакеты — все остальные
+    # в internal/, новые тоже — не импортируют доменные. Новый доменный пакет: строка в deny правила
+    # shared, исключение в его files, своё правило и строка в правилах остальных доменных пакетов.
+    # pkg сравнивается по началу строки: общий пакет с именем вроде pushqueue совпадёт с push и будет
+    # запрещён — назови его иначе.
+    depguard:
+      rules:
+        shared:
+          files:
+            - "**/server/internal/**"
+            - "!**/server/internal/identity/**"
+            - "!**/server/internal/community/**"
+            - "!**/server/internal/messaging/**"
+            - "!**/server/internal/mls/**"
+            - "!**/server/internal/gateway/**"
+            - "!**/server/internal/media/**"
+            - "!**/server/internal/files/**"
+            - "!**/server/internal/push/**"
+            - "!**/server/internal/admin/**"
+          deny:
+            - &identity
+              pkg: github.com/nihestver/bebeberloga/server/internal/identity
+              desc: &desc "доменный пакет: объяви интерфейс у себя, связывание — в cmd/ (CLAUDE.md, «Правила кода»)"
+            - &community
+              pkg: github.com/nihestver/bebeberloga/server/internal/community
+              desc: *desc
+            - &messaging
+              pkg: github.com/nihestver/bebeberloga/server/internal/messaging
+              desc: *desc
+            - &mls
+              pkg: github.com/nihestver/bebeberloga/server/internal/mls
+              desc: *desc
+            - &gateway
+              pkg: github.com/nihestver/bebeberloga/server/internal/gateway
+              desc: *desc
+            - &media
+              pkg: github.com/nihestver/bebeberloga/server/internal/media
+              desc: *desc
+            - &files
+              pkg: github.com/nihestver/bebeberloga/server/internal/files
+              desc: *desc
+            - &push
+              pkg: github.com/nihestver/bebeberloga/server/internal/push
+              desc: *desc
+            - &admin
+              pkg: github.com/nihestver/bebeberloga/server/internal/admin
+              desc: *desc
+        identity:
+          files: ["**/server/internal/identity/**"]
+          deny: [*community, *messaging, *mls, *gateway, *media, *files, *push, *admin]
+        community:
+          files: ["**/server/internal/community/**"]
+          deny: [*identity, *messaging, *mls, *gateway, *media, *files, *push, *admin]
+        messaging:
+          files: ["**/server/internal/messaging/**"]
+          deny: [*identity, *community, *mls, *gateway, *media, *files, *push, *admin]
+        mls:
+          files: ["**/server/internal/mls/**"]
+          deny: [*identity, *community, *messaging, *gateway, *media, *files, *push, *admin]
+        gateway:
+          files: ["**/server/internal/gateway/**"]
+          deny: [*identity, *community, *messaging, *mls, *media, *files, *push, *admin]
+        media:
+          files: ["**/server/internal/media/**"]
+          deny: [*identity, *community, *messaging, *mls, *gateway, *files, *push, *admin]
+        files:
+          files: ["**/server/internal/files/**"]
+          deny: [*identity, *community, *messaging, *mls, *gateway, *media, *push, *admin]
+        push:
+          files: ["**/server/internal/push/**"]
+          deny: [*identity, *community, *messaging, *mls, *gateway, *media, *files, *admin]
+        admin:
+          files: ["**/server/internal/admin/**"]
+          deny: [*identity, *community, *messaging, *mls, *gateway, *media, *files, *push]
     errcheck:
       exclude-functions:
         - fmt.Fprint
@@ -36,6 +113,13 @@ linters:
       errorf: true
     exhaustive:
       default-signifies-exhaustive: true
+    # Лимит длины функции: 70 строк без комментариев, в тестах тоже; число операторов не ограничено.
+    # Длинную функцию делят по смыслу, а не обходят через nolint. Функцию, присвоенную переменной
+    # пакета (var f = func() {…}), funlen не видит — объявляй её обычной func.
+    funlen:
+      lines: 70
+      statements: -1
+      ignore-comments: true
     gosec:
       excludes:
         - G104 # необработанные ошибки проверяет errcheck

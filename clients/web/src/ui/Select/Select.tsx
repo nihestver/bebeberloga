@@ -56,33 +56,10 @@ export interface SelectProps {
   className?: string;
 }
 
-/**
- * `Select`: выглядит как `Input/Text` со стрелкой справа; список под полем (до 8 строк, дальше
- * прокрутка), выбранная строка с галочкой, поиск по вводу, если вариантов больше 10.
- */
-export function Select({
-  label,
-  description,
-  errorMessage,
-  placeholder,
-  options,
-  value,
-  defaultValue,
-  onChange,
-  isDisabled,
-  isRequired,
-  name,
-  size = "m",
-  className,
-  "aria-label": ariaLabel,
-}: SelectProps) {
+/** Список вариантов: подпись, пояснение второй строкой, галочка у выбранного. */
+function SelectOptions({ options }: Pick<SelectProps, "options">) {
   const strings = useUiStrings();
-  const [isOpen, setOpen] = useState(false);
-  useEscapeLayer(EscLayer.menu, () => setOpen(false), isOpen);
-  const { contains } = useFilter({ sensitivity: "base" });
-  const searchable = options.length > SELECT_SEARCH_THRESHOLD;
-
-  const list = (
+  return (
     <ListBox
       className={styles.list}
       items={options}
@@ -112,6 +89,47 @@ export function Select({
       )}
     </ListBox>
   );
+}
+
+/** Поиск по вводу над списком вариантов: оставляет подходящие, фокус сразу в поле поиска. */
+function OptionSearch({ children }: { children: ReactNode }) {
+  const strings = useUiStrings();
+  const { contains } = useFilter({ sensitivity: "base" });
+  return (
+    <Autocomplete filter={contains}>
+      <SearchField aria-label={strings.common.search} autoFocus className={styles.search}>
+        <Icon icon={icons.search} size={16} className={styles.searchIcon} />
+        <Input placeholder={strings.select.searchPlaceholder} className={styles.searchInput} />
+      </SearchField>
+      {children}
+    </Autocomplete>
+  );
+}
+
+/**
+ * `Select`: выглядит как `Input/Text` со стрелкой справа; список под полем (до 8 строк, дальше
+ * прокрутка), выбранная строка с галочкой, поиск по вводу, если вариантов больше 10.
+ */
+export function Select({
+  label,
+  description,
+  errorMessage,
+  placeholder,
+  options,
+  value,
+  defaultValue,
+  onChange,
+  isDisabled,
+  isRequired,
+  name,
+  size = "m",
+  className,
+  "aria-label": ariaLabel,
+}: SelectProps) {
+  const strings = useUiStrings();
+  const [isOpen, setOpen] = useState(false);
+  useEscapeLayer(EscLayer.menu, () => setOpen(false), isOpen);
+  const searchable = options.length > SELECT_SEARCH_THRESHOLD;
 
   return (
     <AriaSelect
@@ -152,18 +170,11 @@ export function Select({
       <FieldError className={fieldStyles.error}>{errorMessage}</FieldError>
       <Popover className={styles.popover} offset={4}>
         {searchable ? (
-          <Autocomplete filter={contains}>
-            <SearchField aria-label={strings.common.search} autoFocus className={styles.search}>
-              <Icon icon={icons.search} size={16} className={styles.searchIcon} />
-              <Input
-                placeholder={strings.select.searchPlaceholder}
-                className={styles.searchInput}
-              />
-            </SearchField>
-            {list}
-          </Autocomplete>
+          <OptionSearch>
+            <SelectOptions options={options} />
+          </OptionSearch>
         ) : (
-          list
+          <SelectOptions options={options} />
         )}
       </Popover>
     </AriaSelect>

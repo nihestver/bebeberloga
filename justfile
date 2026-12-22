@@ -25,9 +25,9 @@ check: lint test
 [group('проверки')]
 lint: cleanroom openapi lint-sh lint-go lint-rust lint-web lint-proto lint-deploy
 
-# все тесты: Go, Rust, web, развёртывание
+# все тесты: Go, Rust, web, развёртывание, правила автослияния, хуки
 [group('проверки')]
-test: test-go test-rust test-web test-deploy test-github
+test: test-go test-rust test-web test-deploy test-github test-hooks
 
 # clean-room фильтр (запретный список) и его тесты, лицензионные заголовки REUSE и реестр ассетов по всему репозиторию
 [group('проверки')]
@@ -157,6 +157,12 @@ test-deploy:
 [group('проверки')]
 test-github:
     node --test tools/github/security-merge.test.mjs
+
+# Тест cleanroom-guard.sh — в рецепте cleanroom. Линтеры здесь — заглушки, репозиторий — временный.
+# тест хука быстрого линта (.claude/hooks/quick-lint.sh); нужны git и jq
+[group('проверки')]
+test-hooks:
+    .claude/hooks/quick-lint.test.sh
 
 # --- локальная среда --------------------------------------------------------
 

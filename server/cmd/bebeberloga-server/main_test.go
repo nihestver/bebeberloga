@@ -101,6 +101,38 @@ func TestServeConfigFromBBConfig(t *testing.T) {
 	}
 }
 
+// startServer запускает serve в фоне и ждёт адрес. stop останавливает сервер и проверяет, что он
+// завершился без ошибки; если тест вышел раньше, сервер останавливается вместе с тестом.
+// out можно читать только после stop: до этого в него пишет сервер.
+func startServer(t *testing.T, cfg config.Config, out *bytes.Buffer) (addr net.Addr, stop func()) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	addrCh := make(chan net.Addr, 1)
+	errCh := make(chan error, 1)
+	go func() { errCh <- serve(ctx, cfg, out, func(a net.Addr) { addrCh <- a }) }()
+
+	select {
+	case addr = <-addrCh:
+	case err := <-errCh:
+		t.Fatalf("serve завершился: %v; журнал: %s", err, out.String())
+	case <-time.After(10 * time.Second):
+		t.Fatal("сервер не стартовал")
+	}
+	return addr, func() {
+		t.Helper()
+		cancel()
+		select {
+		case err := <-errCh:
+			if err != nil {
+				t.Fatalf("serve: %v", err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("сервер не остановился")
+		}
+	}
+}
+
 // TestServeEndToEnd поднимает сервер без зависимостей и дёргает /api/v1/health: без инфраструктуры
 // все зависимости NOT_CONFIGURED и статус OK — это сценарий smoke-теста B17 части 1.
 func TestServeEndToEnd(t *testing.T) {
@@ -109,21 +141,8 @@ func TestServeEndToEnd(t *testing.T) {
 	cfg.HTTP.Addr = "127.0.0.1:0"
 	cfg.Log.Level = "error"
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	addrCh := make(chan net.Addr, 1)
-	errCh := make(chan error, 1)
 	var logs bytes.Buffer
-	go func() { errCh <- serve(ctx, cfg, &logs, func(a net.Addr) { addrCh <- a }) }()
-
-	var addr net.Addr
-	select {
-	case addr = <-addrCh:
-	case err := <-errCh:
-		t.Fatalf("serve завершился: %v; журнал: %s", err, logs.String())
-	case <-time.After(10 * time.Second):
-		t.Fatal("сервер не стартовал")
-	}
+	addr, stop := startServer(t, cfg, &logs)
 
 	resp, err := http.Get("http://" + addr.String() + "/api/v1/health")
 	if err != nil {
@@ -150,14 +169,26 @@ func TestServeEndToEnd(t *testing.T) {
 		}
 	}
 
-	cancel()
-	select {
-	case err := <-errCh:
-		if err != nil {
-			t.Fatalf("serve: %v", err)
+	stop()
+}
+
+// checkRequestLogFields: строка запроса в настоящем журнале (NewLogger) — только поля ADR-0025 п. 3.
+func checkRequestLogFields(t *testing.T, journal string) {
+	t.Helper()
+	allowed := map[string]bool{"level": true, "time": true, "request_id": true, "method": true, "route": true, "status": true, "duration": true, "message": true}
+	for _, line := range strings.Split(strings.TrimSpace(journal), "\n") {
+		var fields map[string]any
+		if err := json.Unmarshal([]byte(line), &fields); err != nil {
+			t.Fatalf("строка журнала не JSON: %s", line)
 		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("сервер не остановился")
+		if fields["message"] != "http" {
+			continue
+		}
+		for name := range fields {
+			if !allowed[name] {
+				t.Errorf("поле %q не из белого списка ADR-0025 п. 3: %s", name, line)
+			}
+		}
 	}
 }
 
@@ -170,34 +201,14 @@ func TestServeLogsToDir(t *testing.T) {
 	cfg.HTTP.Addr = "127.0.0.1:0"
 	cfg.Log.Dir = dir
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	addrCh := make(chan net.Addr, 1)
-	errCh := make(chan error, 1)
 	var stdout bytes.Buffer
-	go func() { errCh <- serve(ctx, cfg, &stdout, func(a net.Addr) { addrCh <- a }) }()
-	var addr net.Addr
-	select {
-	case addr = <-addrCh:
-	case err := <-errCh:
-		t.Fatalf("serve завершился: %v", err)
-	case <-time.After(10 * time.Second):
-		t.Fatal("сервер не стартовал")
-	}
+	addr, stop := startServer(t, cfg, &stdout)
 	resp, err := http.Get("http://" + addr.String() + "/api/v1/health")
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = resp.Body.Close()
-	cancel()
-	select {
-	case err := <-errCh:
-		if err != nil {
-			t.Fatalf("serve: %v", err)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("сервер не остановился")
-	}
+	stop()
 
 	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
 	if len(lines) != 1 || !strings.Contains(lines[0], "bebeberloga-server запускается") {
@@ -218,22 +229,7 @@ func TestServeLogsToDir(t *testing.T) {
 			t.Errorf("журнал без %s: %s", want, out.String())
 		}
 	}
-	// Строка запроса в настоящем журнале (NewLogger) — только поля ADR-0025 п. 3.
-	allowed := map[string]bool{"level": true, "time": true, "request_id": true, "method": true, "route": true, "status": true, "duration": true, "message": true}
-	for _, line := range strings.Split(strings.TrimSpace(out.String()), "\n") {
-		var fields map[string]any
-		if err := json.Unmarshal([]byte(line), &fields); err != nil {
-			t.Fatalf("строка журнала не JSON: %s", line)
-		}
-		if fields["message"] != "http" {
-			continue
-		}
-		for name := range fields {
-			if !allowed[name] {
-				t.Errorf("поле %q не из белого списка ADR-0025 п. 3: %s", name, line)
-			}
-		}
-	}
+	checkRequestLogFields(t, out.String())
 	var last bytes.Buffer
 	if code := run(context.Background(), []string{"logs", "--tail", "1"}, env, &last, io.Discard); code != 0 || strings.Count(last.String(), "\n") != 1 {
 		t.Errorf("logs --tail 1: код %d, вывод %q", code, last.String())

@@ -133,7 +133,7 @@ Bebeberloga с первого дня разрабатывается вместе
 | Context pack | [`CLAUDE.md`](CLAUDE.md); для других агентов — [`AGENTS.md`](AGENTS.md) | Источники правды, clean room, инварианты E2EE, порядок работы |
 | Промпты | [`docs/prompts/`](docs/prompts/README.md) | Один промпт — один модуль, одна ветка и один PR |
 | Субагенты | [`.claude/agents/`](.claude/agents) | `cleanroom-reviewer`, `security-reviewer`, `spec-analyst` |
-| Hooks | [`.claude/hooks/`](.claude/hooks) | Не дают записать слова из запретного списка, форматируют файлы |
+| Hooks | [`.claude/hooks/`](.claude/hooks) | Не дают записать слова из запретного списка, форматируют файлы, проверяют изменённый код линтером в конце ответа |
 | Права | [`.claude/settings.json`](.claude/settings.json) | `ssh` и `git push` — только с подтверждения; merge PR и push в `main` запрещены; секреты и рабочий план аналитиков закрыты |
 
 Состояние длинной задачи хранится в `STATUS.md` модуля, а не в памяти сессии. Как устроен

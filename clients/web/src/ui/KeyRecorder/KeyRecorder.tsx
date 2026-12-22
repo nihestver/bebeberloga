@@ -23,21 +23,8 @@ export interface KeyRecorderProps {
   className?: string;
 }
 
-/**
- * `KeyRecorder`: поле показывает сочетание капсулами `Kbd`; кнопка «Записать» включает запись —
- * поле подсвечивается Инеем и принимает следующее нажатие. Esc отменяет запись.
- */
-export function KeyRecorder({
-  label,
-  value,
-  onChange,
-  isDisabled,
-  platform,
-  className,
-  "aria-label": ariaLabel,
-}: KeyRecorderProps) {
-  const strings = useUiStrings();
-  const labelId = useId();
+/** Режим записи: следующее сочетание уходит в `onRecord`; Esc и потеря фокуса окном отменяют запись. */
+function useKeyRecording(onRecord: (combo: KeyCombo) => void): [boolean, () => void] {
   const [isRecording, setRecording] = useState(false);
 
   useEffect(() => {
@@ -53,7 +40,7 @@ export function KeyRecorder({
       const combo = comboFromEvent(event);
       if (!combo) return;
       setRecording(false);
-      onChange(combo);
+      onRecord(combo);
     };
     const stop = () => setRecording(false);
     window.addEventListener("keydown", onKeyDown, true);
@@ -62,7 +49,27 @@ export function KeyRecorder({
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("blur", stop);
     };
-  }, [isRecording, onChange]);
+  }, [isRecording, onRecord]);
+
+  return [isRecording, () => setRecording((current) => !current)];
+}
+
+/**
+ * `KeyRecorder`: поле показывает сочетание капсулами `Kbd`; кнопка «Записать» включает запись —
+ * поле подсвечивается Инеем и принимает следующее нажатие. Esc отменяет запись.
+ */
+export function KeyRecorder({
+  label,
+  value,
+  onChange,
+  isDisabled,
+  platform,
+  className,
+  "aria-label": ariaLabel,
+}: KeyRecorderProps) {
+  const strings = useUiStrings();
+  const labelId = useId();
+  const [isRecording, toggleRecording] = useKeyRecording(onChange);
 
   return (
     <div className={cx(fieldStyles.field, className)}>
@@ -90,12 +97,7 @@ export function KeyRecorder({
             )}
           </span>
         </div>
-        <Button
-          variant="secondary"
-          size="s"
-          isDisabled={isDisabled}
-          onPress={() => setRecording((current) => !current)}
-        >
+        <Button variant="secondary" size="s" isDisabled={isDisabled} onPress={toggleRecording}>
           {isRecording ? strings.keyRecorder.stop : strings.keyRecorder.record}
         </Button>
       </div>
